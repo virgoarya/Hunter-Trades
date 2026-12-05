@@ -13,6 +13,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [tier, setTier] = useState(null);
   const [subscription, setSubscription] = useState(null);
+  const [stats, setStats] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const navigate = useNavigate();
 
@@ -32,17 +33,20 @@ export default function Dashboard() {
       .catch(() => {});
 
     api.get('/journals')
-      .then((data) => { if (!cancelled) setJournals(Array.isArray(data) ? data : []); })
-      .catch(() => {});
+      .then((data) => { if (!cancelled) { setJournals(Array.isArray(data) ? data : []); setLoading(false); } })
+      .catch(() => { if (!cancelled) setLoading(false); });
 
     api.get('/subscription/status')
       .then((data) => { if (!cancelled) setSubscription(data); })
       .catch(() => {});
 
+    api.get('/analytics/overview')
+      .then((data) => { if (!cancelled) setStats(data?.summary || null); })
+      .catch(() => {});
+
     return () => { cancelled = true; };
   }, []);
 
-  const handleNewJournal = () => navigate('/journal/new');
   const handleLogout = async () => {
     try { await api.post('/auth/logout'); } catch (e) { /* ignore */ }
     localStorage.removeItem('ht_token');
@@ -54,8 +58,7 @@ export default function Dashboard() {
     if (!date) return '—';
     const d = new Date(date);
     const now = new Date();
-    const diff = now - d;
-    const hrs = Math.floor(diff / (1000 * 60 * 60));
+    const hrs = Math.floor((now - d) / (1000 * 60 * 60));
     if (hrs < 1) return 'less than an hour ago';
     if (hrs < 24) return `${hrs}h ago`;
     const days = Math.floor(hrs / 24);
@@ -65,14 +68,14 @@ export default function Dashboard() {
 
   const currentTierName = tier?.current_tier?.name || 'Novice Hunter';
   const nextTierName = tier?.next_tier?.name || 'Next Tier';
-  const points = Number(tier?.points?.total ?? tier?.points?.current ?? tier?.points?.total_points ?? 0);
-  const winningTrades = Number(tier?.stats?.winning_trades ?? 0);
-  const losingTrades = Number(tier?.stats?.losing_trades ?? 0);
-  const totalPnl = Number(tier?.stats?.total_pnl ?? 0);
-  const winRate = tier?.stats?.win_rate ?? 0;
-  const nextTierPoints = Number(tier?.next_tier?.minPoints ?? tier?.next_tier?.min_points ?? tier?.next_tier_points ?? 0);
-  const currentTierPoints = Number(tier?.current_tier?.minPoints ?? tier?.current_tier?.min_points ?? 0);
-  const progressRaw = tier?.progress?.percentage ?? tier?.progress?.progress_percent ?? tier?.progress?.progressPercent;
+  const points = Number(tier?.points?.total ?? 0);
+  const winningTrades = Number(stats?.winning_trades ?? 0);
+  const losingTrades = Number(stats?.losing_trades ?? 0);
+  const totalPnl = Number(stats?.total_pnl ?? 0);
+  const winRate = stats?.win_rate || '0%';
+  const nextTierPoints = Number(tier?.next_tier?.minPoints ?? 0);
+  const currentTierPoints = Number(tier?.current_tier?.minPoints ?? 0);
+  const progressRaw = tier?.progress?.percentage;
   const progress = typeof progressRaw === 'number'
     ? Math.max(0, Math.min(100, progressRaw))
     : nextTierPoints > currentTierPoints
@@ -124,7 +127,7 @@ export default function Dashboard() {
             <h3 className="section-title">Overview</h3>
             <div className="notification-row">
               <span>Win Rate:</span>
-              <span className="font-weight-semibold">{winRate || '—'}</span>
+              <span className="font-weight-semibold">{winRate}</span>
             </div>
             <div className="notification-row">
               <span>Total PnL:</span>
@@ -166,7 +169,7 @@ export default function Dashboard() {
       {/* Main */}
       <main className="dashboard-main">
         {/* Account header */}
-        <header className="card account-header">
+        <header className="account-header">
           <div className="account-identity">
             <div className="account-avatar" aria-hidden="true">{initials}</div>
             <div className="account-meta">
@@ -200,7 +203,7 @@ export default function Dashboard() {
             <div className="stat-label">W/L Trades</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{winRate ? `${winRate}%` : '—'}</div>
+            <div className="stat-value">{winRate}</div>
             <div className="stat-label">Win Rate</div>
           </div>
           <div className="stat-card">
@@ -256,7 +259,7 @@ export default function Dashboard() {
 
           {/* Side panel: tier + next tier progress */}
           <div className="dash-side-panel">
-            <div className="card sidebar-card">
+            <div className="sidebar-card">
               <h3 className="section-title">Tier Progress</h3>
               <div className="tier-progress-wrapper">
                 <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
@@ -273,7 +276,7 @@ export default function Dashboard() {
             </div>
 
             {!isActive && (
-              <div className="card card--warning">
+              <div className="card--warning">
                 <h3 className="section-title">Upgrade Needed</h3>
                 <p className="text-sm color-text-muted">
                   Unlock unlimited AI reviews & advanced analytics by upgrading.
