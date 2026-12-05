@@ -15,7 +15,7 @@ const apiLimiter = rateLimit({
 
 const { db } = require('./db');
 
-const { router: authRouter } = require('./routes/auth');
+const { router: authRouter, authenticateToken } = require('./routes/auth');
 const journalsRouter = require('./routes/journals');
 const screenshotsRouter = require('./routes/screenshots');
 const tiersRouter = require('./routes/tiers');
@@ -57,14 +57,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Prop Firm Risk Management endpoint
-app.get('/api/risk/stats', async (req, res) => {
+// Prop Firm Risk Management endpoint (authenticated user only)
+app.get('/api/risk/stats', authenticateToken, async (req, res) => {
   try {
-    const { userId } = req.query;
-    if (!userId) {
-      return res.status(400).json({ error: 'userId parameter is required' });
-    }
-    const riskStats = await db.queryRiskStats(userId);
+    const riskStats = await db.queryRiskStats(req.user.id);
     res.json(riskStats);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch risk statistics', details: error.message });

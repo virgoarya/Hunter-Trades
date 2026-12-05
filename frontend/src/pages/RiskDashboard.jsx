@@ -8,15 +8,10 @@ export default function RiskDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const userId = localStorage.getItem('ht_user')?.userId;
-    if (userId) {
-      api.get('/risk/stats?userId=' + userId)
-        .then((data) => setRiskStats(data))
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    api.get('/risk/stats')
+      .then((data) => setRiskStats(data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const formatCurrency = (val) => {

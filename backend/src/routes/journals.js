@@ -124,7 +124,7 @@ router.get('/daily', async (req, res) => {
        ORDER BY date DESC`,
       [req.user.id]
     );
-    res.json({ daily: result.rows });
+    res.json({ daily: result });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch daily journals', details: error.message });
   }
@@ -256,12 +256,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Award tier points for consistent journaling (+10 points per journal)
-    const user = await db.findUserById(req.user.id);
-    if (user) {
-      const newTier = Math.min(5, Math.floor((user.tier || 0) + 1));
-      await db.updateUser(user.id, { tier: newTier });
-    }
+    // Tier is recomputed from points by GET /api/tiers/:userId
 
     // Evaluate alert rules on journal close (dedupe inside evaluateAlerts)
     const firedAlerts = await db.evaluateAlerts(req.user.id, journal);

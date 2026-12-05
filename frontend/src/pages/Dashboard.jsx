@@ -12,38 +12,34 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem('ht_token');
-    if (token) {
-      try {
-        const userData = JSON.parse(localStorage.getItem('ht_user') || '{}');
-        setUser(userData);
-      } catch (e) {
-        localStorage.removeItem('ht_token');
-        localStorage.removeItem('ht_user');
-      }
-    }
+    let cancelled = false;
 
-    const userId = user?.id;
+    api.get('/auth/me')
+      .then((me) => {
+        if (cancelled) return;
+        setUser(me);
+        if (me?.id) {
+          api.get('/tiers/' + me.id)
+            .then((data) => setTier(data))
+            .catch(() => {});
+        }
+      })
+      .catch(() => {});
 
-    const requests = [
-      api.get('/journals').then((data) => setJournals(Array.isArray(data) ? data : [])).catch(() => {}),
-      api.get('/subscription/status').then((data) => setSubscription(data)).catch(() => {})
-    ];
+    api.get('/journals')
+      .then((data) => { if (!cancelled) setJournals(Array.isArray(data) ? data : []); })
+      .catch(() => {});
 
-    if (userId) {
-      requests.push(api.get('/tiers/' + userId).then((data) => setTier(data)).catch(() => {}));
-    }
+    api.get('/subscription/status')
+      .then((data) => { if (!cancelled) setSubscription(data); })
+      .catch(() => {});
 
-    Promise.all(requests).finally(() => setLoading(false));
+    return () => { cancelled = true; };
   }, []);
 
   const handleNewJournal = () => navigate('/journal/new');
   const handleLogout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch (e) {
-      // ignore
-    }
+    try { await api.post('/auth/logout'); } catch (e) { /* ignore */ }
     localStorage.removeItem('ht_token');
     localStorage.removeItem('ht_user');
     navigate('/login');

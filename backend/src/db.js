@@ -18,9 +18,12 @@ const pool = new Pool({
 // ----------------------------------------------------------------------
 // 2. Schema bootstrap (run once at boot)
 // ----------------------------------------------------------------------
+let schemaPromise = null;
 async function ensureSchema() {
-  const client = await pool.connect();
-  try {
+  if (schemaPromise) return schemaPromise;
+  schemaPromise = (async () => {
+    const client = await pool.connect();
+    try {
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id            uuid PRIMARY KEY,
@@ -35,7 +38,7 @@ async function ensureSchema() {
       CREATE TABLE IF NOT EXISTS journals (
         id           uuid PRIMARY KEY,
         user_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        account_id   uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        account_id   uuid,
         symbol       varchar(20) NOT NULL,
         position     varchar(10) NOT NULL,
         entry_time   timestamptz NOT NULL,
@@ -170,8 +173,17 @@ async function ensureSchema() {
       ON CONFLICT (key) DO NOTHING;
 
       -- Migrations applied
+      ALTER TABLE journals ALTER COLUMN account_id DROP NOT NULL;
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'journals_account_id_fkey') THEN
+          ALTER TABLE journals ADD CONSTRAINT journals_account_id_fkey
+            FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL;
+        END IF;
+      END $$;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS midtrans_sub_id varchar(255);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_ends_at timestamptz;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_plan varchar(20) DEFAULT 'pro';
 
       -- Prop Firm Risk Management columns migration
       ALTER TABLE journals ADD COLUMN IF NOT EXISTS stop_loss numeric(12,2) DEFAULT 0;
@@ -280,9 +292,12 @@ async function ensureSchema() {
       );
       CREATE INDEX IF NOT EXISTS idx_imported_trades_user ON imported_trades (user_id, created_at);
 
-    `);  } finally {
-    client.release();
-  }
+    `);
+    } finally {
+      client.release();
+    }
+  })();
+  return schemaPromise;
 }
 
 ensureSchema().catch((err) => console.error('DB schema bootstrap failed:', err.message));
@@ -345,11 +360,23 @@ class Db {
   }
 
   async updateUser(id, updates) {
-    const ts = now();
-    const fields = Object.entries(updates)
-      .map(([k, v]) => `${k} = ${typeof v === 'string' ? `'${v}'` : v}`)
-      .join(', ');
-    const res = await pool.query(`UPDATE users SET ${fields}, updated_at = '${ts}' WHERE id = '${id}' RETURNING *`, []);
+    const allowed = ['tier', 'subscription_status', 'subscription_plan', 'midtrans_sub_id'];
+    const setClauses = [];
+    const values = [];
+    for (const [k, v] of Object.entries(updates)) {
+      if (allowed.includes(k)) {
+        values.push(v);
+        setClauses.push(`${k} = $${values.length}`);
+      }
+    }
+    if (!setClauses.length) return null;
+    setClauses.push('updated_at = now()');
+    const whereIndex = values.length + 1;
+    values.push(id);
+    const res = await pool.query(
+      `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${whereIndex} RETURNING *`,
+      values
+    );
     return res.rows[0] ? this._hydrateUser(res.rows[0]) : null;
   }
   async checkBreach(userId, data) {
@@ -357,9 +384,8 @@ class Db {
     const balance = parseFloat(account_balance_at_trade) || 0;
     const projectedLoss = parseFloat(projected_pnl) || 0;
     const position = parseFloat(position_size) || 0;
-    // A breach occurs if projected loss exceeds a small fraction of balance
-    // or if position size is unreasonably low (risk management guard).
-    const breach = projectedLoss < -balance * 0.01 || position < 10;
+    // A breach occurs if projected loss exceeds 1% of account balance
+    const breach = projectedLoss < -balance * 0.01;
     return { breach_detected: breach };
   }
   _hydrateUser(row) {
@@ -369,6 +395,7 @@ class Db {
       email: row.email,
       tier: row.tier,
       subscription_status: row.subscription_status,
+      subscription_plan: row.subscription_plan,
       subscription_ends_at: row.subscription_ends_at,
       midtrans_sub_id: row.midtrans_sub_id,
       created_at: row.created_at,
@@ -390,6 +417,21 @@ class Db {
       breach_detected = false
     } = riskFields;
 
+    let accountId = account_id;
+    if (!accountId) {
+      const acctRows = await query('SELECT id FROM accounts WHERE user_id = $1 AND is_active = true ORDER BY created_at ASC LIMIT 1', [user_id]);
+      if (acctRows[0]) {
+        accountId = acctRows[0].id;
+      } else {
+        const created = await this.createAccount({
+          user_id,
+          name: 'Demo Account',
+          account_id: `DEMO-${String(user_id).slice(0, 16)}`,
+          account_type: 'demo',
+        });
+        accountId = created.id;
+      }
+    }
     const res = await pool.query(
       `INSERT INTO journals
         (id, user_id, account_id, symbol, position, entry_time, exit_time, pnl, emotion, notes,
@@ -398,7 +440,7 @@ class Db {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)
        RETURNING *`,
       [
-        id, user_id, account_id, symbol, position, entry_time || now, exit_time || null, pnl || 0,
+        id, user_id, accountId, symbol, position, entry_time || now, exit_time || null, pnl || 0,
         emotion || 'Neutral', notes || '', stop_loss, take_profit, risk_pct,
         position_size, account_balance_at_trade, projected_pnl, breach_detected, now
       ]
@@ -448,7 +490,16 @@ class Db {
 
   async getJournals(userId) {
     const rows = await query('SELECT * FROM journals WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
-    return rows.map(r => this._hydrateJournal(r));
+    const journals = rows.map(r => this._hydrateJournal(r));
+    if (journals.length === 0) return [];
+    const ids = journals.map(j => `'${j.id}'`).join(',');
+    const shotRows = await query(`SELECT journal_id, type, url FROM screenshots WHERE journal_id IN (${ids})`);
+    const byJournal = {};
+    for (const s of shotRows) {
+      if (!byJournal[s.journal_id]) byJournal[s.journal_id] = [];
+      byJournal[s.journal_id].push({ id: s.id, journal_id: s.journal_id, type: s.type, url: s.url });
+    }
+    return journals.map(j => ({ ...j, screenshots: byJournal[j.id] || [] }));
   }
 
   // --- imported_trades + integrations ---
@@ -675,7 +726,6 @@ class Db {
     );
   }
 
-  // --- subscription ---
   async getSubscriptionStatus(userId) {
     const user = await this.findUserById(userId);
     if (!user) return null;
@@ -683,8 +733,9 @@ class Db {
     return {
       user_id: user.id,
       subscription_status: user.subscription_status,
+      subscription_plan: user.subscription_plan || 'pro',
       is_active: active,
-      monthly_cost: 'Rp 100.000',
+      monthly_cost: active ? 'Rp 120.000' : null,
       unlimited_ai_reviews: active,
       advanced_analytics: active,
       priority_support: active,
@@ -693,10 +744,10 @@ class Db {
     };
   }
 
-  async activateSubscription(userId, midtransSubId, nextBilling) {
+  async activateSubscription(userId, midtransSubId, nextBilling, plan = 'pro') {
     await pool.query(
-      `UPDATE users SET subscription_status = 'active', subscription_ends_at = $1, midtrans_sub_id = $2, updated_at = now() WHERE id = $3`,
-      [nextBilling, midtransSubId, userId]
+      `UPDATE users SET subscription_status = 'active', subscription_ends_at = $1, midtrans_sub_id = $2, subscription_plan = $4, updated_at = now() WHERE id = $3`,
+      [nextBilling, midtransSubId, userId, plan]
     );
     const id = crypto.randomUUID();
     await pool.query(
@@ -1559,6 +1610,30 @@ class Db {
       [userId, weekStart, slot]
     );
     return true;
+  }
+
+  async queryRiskStats(userId) {
+    const rows = await this.query(
+      `SELECT
+         COUNT(*)::int AS total_trades,
+         COALESCE(SUM(CASE WHEN breach_detected THEN 1 ELSE 0 END), 0)::int AS breaches,
+         COALESCE(SUM(projected_pnl), 0)::numeric AS total_projected_pnl,
+         COALESCE(AVG(risk_pct), 0)::numeric AS avg_risk_pct,
+         COALESCE(MAX(projected_pnl), 0)::numeric AS best_projected,
+         COALESCE(MIN(projected_pnl), 0)::numeric AS worst_projected
+       FROM journals
+       WHERE user_id = $1`,
+      [userId]
+    );
+    const r = rows[0] || {};
+    return {
+      total_trades: Number(r.total_trades || 0),
+      breaches: Number(r.breaches || 0),
+      total_projected_pnl: Number(r.total_projected_pnl || 0),
+      avg_risk_pct: Number(r.avg_risk_pct || 0),
+      best_projected: Number(r.best_projected || 0),
+      worst_projected: Number(r.worst_projected || 0)
+    };
   }
 
   async exportJournals(userId, range = '30') {

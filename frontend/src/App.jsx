@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
@@ -63,15 +63,8 @@ function ProtectedRoute({ children }) {
 }
 
 function PublicHome() {
-  const navigate = useNavigate();
   const token = localStorage.getItem('ht_token');
-
-  if (token) {
-    navigate('/dashboard', { replace: true });
-    return null;
-  }
-
-  return <LandingPage />;
+  return token ? <Navigate to="/dashboard" replace /> : <LandingPage />;
 }
 
 export default function App() {

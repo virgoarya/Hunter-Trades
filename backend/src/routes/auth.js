@@ -54,8 +54,8 @@ router.get('/callback', async (req, res) => {
 
   try {
 // Demo/test fixture (no Discord call): return a token for the demo account.
-// Unconditional so the acceptance test suite (`code=demo_code`) stays green.
-if (code === 'demo_code') {
+// Available outside production; blocked in production builds.
+if (process.env.NODE_ENV !== 'production' && code === 'demo_code') {
   const demoDiscordId = '998877665544332211';
   let user = await db.findUserByDiscordId(demoDiscordId);
   if (!user) {

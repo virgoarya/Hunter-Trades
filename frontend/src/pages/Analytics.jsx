@@ -21,7 +21,6 @@ export default function Analytics() {
   const [sessionHeatmap, setSessionHeatmap] = useState([]);
   const [insights, setInsights] = useState([]);
   const [insightStatus, setInsightStatus] = useState(null);
-  const [revealedIds, setRevealedIds] = useState(() => new Set());
   const [revealing, setRevealing] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -147,17 +146,7 @@ export default function Analytics() {
       const res = await api.post('/analytics/insights/reveal');
       if (res && res.unlimited) {
         setInsightStatus(prev => ({ ...prev, unlimited: true, limit: null, used: 0 }));
-        setRevealedIds(prev => {
-          const next = new Set(prev);
-          next.add('pro');
-          return next;
-        });
       } else {
-        setRevealedIds(prev => {
-          const next = new Set(prev);
-          next.add(`slot-${Date.now()}`);
-          return next;
-        });
         const nextUsed = (insightStatus?.used ?? 0) + 1;
         setInsightStatus(prev => prev ? { ...prev, used: nextUsed } : prev);
       }
@@ -167,9 +156,6 @@ export default function Analytics() {
       setRevealing(false);
     }
   };
-
-  const revealedList = insights.slice(0, 3).map((ins, i) => ({ ...ins, id: `ins-${i}` }));
-  const maxFreeReveals = insightStatus?.unlimited ? 99 : (insightStatus?.limit ?? 3);
 
   // Format number as currency
   const formatCurrency = (val) => {
@@ -327,12 +313,19 @@ export default function Analytics() {
             </span>
           </div>
           <div className="insight-panel__list">
-            {insights.slice(0, 3).map((ins, i) => (
-              <div key={ins.id || i} className="insight-panel__item">
-                <div className="insight-panel__meta">Insight {i + 1}</div>
-                <div className="text-sm">{ins.text}</div>
-              </div>
-            ))}
+            {insights.slice(0, 3).map((ins, i) => {
+              const isRevealed = i < (insightStatus?.used ?? 0) || insightStatus?.unlimited;
+              return (
+                <div key={ins.id || i} className="insight-panel__item">
+                  <div className="insight-panel__meta">Insight {i + 1}</div>
+                  {isRevealed ? (
+                    <div className="text-sm">{ins.text}</div>
+                  ) : (
+                    <div className="text-sm text-muted">🔒 Insight tertutup — tekan “Lihat insight berikutnya” untuk membuka.</div>
+                  )}
+                </div>
+              );
+            })}
           </div>
           <div className="insight-actions">
             <button

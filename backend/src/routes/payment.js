@@ -26,14 +26,17 @@ router.post('/checkout', authenticateToken, async (req, res) => {
 
     const orderId = `order-${Date.now()}-${user.id.substring(0, 8)}`;
 
+    const plan = req.body.plan || 'pro';
+    const grossAmount = plan === 'enterprise' ? 499000 : 120000;
+
     const payload = JSON.stringify({
       transaction_details: {
         order_id: orderId,
-        gross_amount: 120000
+        gross_amount: grossAmount
       },
       customer_details: {
-        first_name: user.email.split('@')[0],
-        email: user.email
+        first_name: (user.email || '').split('@')[0] || 'HunterTrades',
+        email: user.email || undefined
       },
       // store user_id in custom_field so webhook can read it
       custom_field1: user.id

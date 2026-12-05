@@ -14,7 +14,7 @@ const SCORING = [
   { icon: '+10', label: 'Setiap journal trading yang dicatat' },
   { icon: '+5', label: 'Bonus screenshot entry & exit lengkap' },
   { icon: '+5', label: 'Bonus catatan detail (> 50 karakter)' },
-  { icon: '−15', label: 'Penalti bila 7 hari tidak konsisten', negative: true }
+  { icon: '−2/hari', label: 'Penalti: (hari terakhir − 7) × 2 poin', negative: true }
 ];
 
 const TIPS = [

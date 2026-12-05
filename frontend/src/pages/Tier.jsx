@@ -18,16 +18,20 @@ export default function Tier() {
   ];
 
   useEffect(() => {
-    const htUser = JSON.parse(localStorage.getItem('ht_user') || '{}');
-  const userId = htUser.id;
-    if (!userId) {
-      navigate('/login');
-      return;
-    }
-    api.get(`/tiers/${userId}`)
-      .then((data) => setTierData(data))
+    let cancelled = false;
+    api.get('/auth/me')
+      .then((me) => {
+        if (cancelled) return;
+        if (!me?.id) {
+          navigate('/login');
+          return;
+        }
+        return api.get(`/tiers/${me.id}`);
+      })
+      .then((data) => { if (!cancelled && data) setTierData(data); })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [navigate]);
 
   const currentTier = TIERS.find(t => t.level === tierData?.current_tier?.level) || TIERS[0];

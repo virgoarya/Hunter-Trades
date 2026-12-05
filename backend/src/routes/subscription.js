@@ -14,22 +14,28 @@ router.post('/checkout', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const plan = ['pro', 'enterprise'].includes(req.body.plan) ? req.body.plan : 'pro';
+    const price = plan === 'enterprise' ? 499000 : 120000;
     const invoiceId = `inv-ht-${Date.now()}-${user.id.substring(0, 6)}`;
     const checkoutUrl = `https://checkout.xendit.co/web/${invoiceId}`;
 
     // In a live environment, this calls Xendit's Invoice API:
     // await xenditClient.Invoice.createInvoice({ external_id, amount, payer_email, ... });
 
-    // For immediate testing and smooth developer experience:
-    // Support auto-activation when ?auto_activate=true or simulate webhook
-    const autoActivate = req.query.auto_activate === 'true' || req.body.auto_activate === true;
+    // Immediate activation only in non-production / demo mode.
+    const autoActivate =
+      (process.env.NODE_ENV !== 'production') &&
+      (req.query.auto_activate === 'true' || req.body.auto_activate === true);
     if (autoActivate) {
-      await db.updateUser(user.id, { subscription_status: 'active' });
+      const nextBilling = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      await db.updateUser(user.id, { subscription_status: 'active', subscription_plan: plan });
+      await db.activateSubscription(user.id, invoiceId, nextBilling, plan);
     }
 
     res.json({
       invoice_id: invoiceId,
-      amount: MONTHLY_PRICE_IDR,
+      plan,
+      amount: price,
       currency: 'IDR',
       description: 'HunterTrades Journal - 1 Month Unlimited AI Coach Review',
       checkout_url: checkoutUrl,
@@ -84,7 +90,8 @@ router.post('/webhook', async (req, res) => {
 
   try {
     if (status === 'PAID' && user_id) {
-      await db.updateUser(user_id, { subscription_status: 'active' });
+      const nextBilling = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      await db.activateSubscription(user_id, external_id, nextBilling, 'pro');
       return res.json({ received: true, message: 'User subscription activated' });
     }
     res.json({ received: true, status });
