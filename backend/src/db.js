@@ -730,12 +730,14 @@ class Db {
     const user = await this.findUserById(userId);
     if (!user) return null;
     const active = user.subscription_status === 'active';
+    const plan = user.subscription_plan || 'pro';
+    const planCost = plan === 'enterprise' ? 'Rp 499.000' : 'Rp 120.000';
     return {
       user_id: user.id,
       subscription_status: user.subscription_status,
-      subscription_plan: user.subscription_plan || 'pro',
+      subscription_plan: plan,
       is_active: active,
-      monthly_cost: active ? 'Rp 120.000' : null,
+      monthly_cost: active ? planCost : null,
       unlimited_ai_reviews: active,
       advanced_analytics: active,
       priority_support: active,

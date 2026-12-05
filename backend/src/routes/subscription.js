@@ -61,17 +61,22 @@ router.get('/status', authenticateToken, async (req, res) => {
     const trialEndsAt = new Date(new Date(user.created_at).getTime() + 14 * 24 * 60 * 60 * 1000);
     const msLeft = trialEndsAt.getTime() - Date.now();
 
+    const plan = user.subscription_plan || 'pro';
+    const planCost = plan === 'enterprise' ? 'Rp 499.000' : 'Rp 120.000';
+    const endsAt = user.subscription_ends_at ? new Date(user.subscription_ends_at) : null;
+
     res.json({
       user_id: user.id,
       subscription_status: user.subscription_status || 'inactive',
+      subscription_plan: plan,
       is_active: isActive,
-      monthly_cost: 'Rp 120.000',
+      monthly_cost: isActive ? planCost : null,
       unlocked_features: {
         unlimited_ai_reviews: isActive,
         advanced_analytics: isActive,
         priority_support: isActive
       },
-      next_billing_date: isActive ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null,
+      next_billing_date: isActive ? (endsAt ? endsAt.toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()) : null,
       trial: {
         expires_at: trialEndsAt.toISOString(),
         days_left: Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000))),
