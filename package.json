@@ -1,0 +1,16 @@
+{
+  "name": "huntertrades-journal",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "start": "node backend/src/server.js",
+    "dev:backend": "node --watch backend/src/server.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test": "node --test test/api.test.js test/alerts.test.js test/calculators.test.js",
+    "healthcheck": "node -e \"fetch('http://localhost:3000/api/health').then(r=>r.json()).then(console.log)\""
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.3"
+  }
+}

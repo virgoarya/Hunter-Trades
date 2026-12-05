@@ -1,0 +1,16 @@
+{
+  "name": "HunterTrades Journal",
+  "short_name": "HunterTrades",
+  "description": "Jurnal trading modern dengan AI coach, analitik risiko, dan komunitas trader",
+  "theme_color": "#08090d",
+  "background_color": "#08090d",
+  "display": "standalone",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

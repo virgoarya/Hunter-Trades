@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: huntertrades-db
+    restart: always
+    environment:
+      - POSTGRES_USER=huntertrades
+      - POSTGRES_PASSWORD=huntertrades_password
+      - POSTGRES_DB=huntertrades
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    container_name: huntertrades-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=huntertrades
+      - DB_PASSWORD=huntertrades_password
+      - DB_NAME=huntertrades
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+      - ./uploads:/app/uploads
+      - /app/node_modules
+
+volumes:
+  postgres_data:

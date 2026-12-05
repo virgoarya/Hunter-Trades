@@ -1,0 +1,451 @@
+{
+  "graph": {
+    "edges": [
+      {
+        "source": "idea",
+        "target": "db"
+      },
+      {
+        "source": "db",
+        "target": "be"
+      },
+      {
+        "source": "be",
+        "target": "fe"
+      },
+      {
+        "source": "be",
+        "target": "ai"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "idea",
+        "role": "Input",
+        "label": "Ide Awal",
+        "status": "DONE",
+        "position": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": "db",
+        "role": "Data",
+        "label": "Database",
+        "status": "PENDING",
+        "position": {
+          "x": 0,
+          "y": 150
+        }
+      },
+      {
+        "id": "be",
+        "role": "Service",
+        "label": "Backend API",
+        "status": "PENDING",
+        "position": {
+          "x": 200,
+          "y": 150
+        }
+      },
+      {
+        "id": "fe",
+        "role": "UI",
+        "label": "Frontend UI",
+        "status": "PENDING",
+        "position": {
+          "x": 400,
+          "y": 150
+        }
+      },
+      {
+        "id": "ai",
+        "role": "External",
+        "label": "AI Review SaaS",
+        "status": "PENDING",
+        "position": {
+          "x": 200,
+          "y": 300
+        }
+      }
+    ]
+  },
+  "risks": [
+    "Ketergantungan pada Discord API downtime",
+    "Kepatuhan data pribadi (screenshot) dan penyimpanan di cloud",
+    "Integrasi AI SaaS dapat menambah latensi dan biaya",
+    "Pengelolaan subscription payment gateway di Indonesia"
+  ],
+  "title": "Journal Trading Desktop App",
+  "summary": "A Windows desktop application for traders to journal trades, upload entry/exit screenshots, track emotions, and receive AI‑powered coaching. Integrated Discord SSO, tier‑based gamification, and optional monthly subscription unlocks premium AI reviews.",
+  "personas": [
+    "Trader",
+    "Developer",
+    "Community Admin"
+  ],
+  "user_flow": [
+    "Operator membuka aplikasi",
+    "Login via Discord SSO",
+    "Jika belum berlangganan, tampilkan opsi subscription",
+    "Masuk ke Dashboard, lihat tier badge dan poin",
+    "Buat Journal Entry, upload screenshot before & after",
+    "Simpan, sistem menghitung poin dan update tier",
+    "AI Review diproses (gratis 1x per minggu atau unlimited bila berbayar)",
+    "Lihat AI feedback di Journal Detail",
+    "Admin mengubah env config melalui Admin Dashboard bila diperlukan"
+  ],
+  "tech_stack": {
+    "auth": "Discord OAuth2 (SSO)",
+    "backend": "Node.js (Express)",
+    "database": "PostgreSQL",
+    "frontend": "Electron + React",
+    "deployment": "Docker on Azure App Service"
+  },
+  "backend_plan": [
+    {
+      "notes": "Uses passport-discord, stores minimal session in JWT",
+      "module": "auth",
+      "endpoints": [
+        "GET /api/auth/discord",
+        "GET /api/auth/callback",
+        "POST /api/auth/logout"
+      ],
+      "responsibility": "Discord OAuth flow, token issuance, session validation"
+    },
+    {
+      "notes": "Validates ownership via JWT",
+      "module": "journal",
+      "endpoints": [
+        "POST /api/journals",
+        "GET /api/journals",
+        "GET /api/journals/:id",
+        "PUT /api/journals/:id",
+        "DELETE /api/journals/:id"
+      ],
+      "responsibility": "CRUD journal entries, link screenshots"
+    },
+    {
+      "notes": "Stores files in Azure Blob, URL saved in DB",
+      "module": "screenshot",
+      "endpoints": [
+        "POST /api/screenshots",
+        "GET /api/screenshots/:id"
+      ],
+      "responsibility": "Upload, retrieve entry/exit images"
+    },
+    {
+      "notes": "Scheduled job runs nightly",
+      "module": "tier",
+      "endpoints": [
+        "GET /api/tiers/:userId"
+      ],
+      "responsibility": "Calculate points, assign badges, enforce penalties"
+    },
+    {
+      "notes": "Integrates with Xendit API, webhook updates",
+      "module": "subscription",
+      "endpoints": [
+        "POST /api/subscription/checkout",
+        "GET /api/subscription/status"
+      ],
+      "responsibility": "Handle monthly payment, tier unlocks"
+    },
+    {
+      "notes": "Calls external SaaS, caches result",
+      "module": "ai_review",
+      "endpoints": [
+        "POST /api/ai/review/:journalId"
+      ],
+      "responsibility": "Queue journal for AI analysis, return feedback"
+    },
+    {
+      "notes": "Protected by admin role",
+      "module": "admin",
+      "endpoints": [
+        "GET /api/admin/env",
+        "PUT /api/admin/env"
+      ],
+      "responsibility": "Superadmin env config UI, Discord server ID edit"
+    }
+  ],
+  "core_features": [
+    {
+      "id": "F1",
+      "name": "Journal Entry",
+      "pages": [
+        "/journal/new",
+        "/journal/:id"
+      ],
+      "priority": 1,
+      "description": "Create, edit, delete trade entries with screenshots and emotion tags"
+    },
+    {
+      "id": "F2",
+      "name": "Discord SSO",
+      "pages": [
+        "/login"
+      ],
+      "priority": 1,
+      "description": "Single sign‑on via Discord server for community members"
+    },
+    {
+      "id": "F3",
+      "name": "Tier Badging",
+      "pages": [
+        "/tier"
+      ],
+      "priority": 2,
+      "description": "Points, badges, penalties to encourage consistent journaling"
+    },
+    {
+      "id": "F4",
+      "name": "AI Coach Review",
+      "pages": [
+        "/journal/:id"
+      ],
+      "priority": 2,
+      "description": "Weekly AI analysis of trades, score, and suggestions"
+    },
+    {
+      "id": "F5",
+      "name": "Subscription Management",
+      "pages": [
+        "/subscription"
+      ],
+      "priority": 2,
+      "description": "Monthly paid tier unlocking unlimited AI reviews"
+    },
+    {
+      "id": "F6",
+      "name": "Admin Env Config",
+      "pages": [
+        "/admin"
+      ],
+      "priority": 3,
+      "description": "Superadmin can change Discord server ID and feature flags"
+    }
+  ],
+  "database_schema": [
+    {
+      "table": "users",
+      "columns": [
+        {
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "key": "UNIQUE",
+          "name": "discord_id",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "tier",
+          "type": "int",
+          "default": 0
+        },
+        {
+          "name": "subscription_status",
+          "type": "varchar(20)"
+        }
+      ],
+      "relations": [],
+      "description": "Trader accounts linked to Discord"
+    },
+    {
+      "table": "journals",
+      "columns": [
+        {
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "key": "FK",
+          "name": "user_id",
+          "type": "uuid"
+        },
+        {
+          "name": "symbol",
+          "type": "varchar(20)"
+        },
+        {
+          "name": "position",
+          "type": "varchar(10)"
+        },
+        {
+          "name": "entry_time",
+          "type": "timestamp"
+        },
+        {
+          "name": "exit_time",
+          "type": "timestamp"
+        },
+        {
+          "name": "pnl",
+          "type": "decimal(12,2)"
+        },
+        {
+          "name": "emotion",
+          "type": "varchar(50)"
+        },
+        {
+          "name": "notes",
+          "type": "text"
+        }
+      ],
+      "relations": [
+        "belongs to users"
+      ],
+      "description": "Trade journal entries"
+    },
+    {
+      "table": "screenshots",
+      "columns": [
+        {
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "key": "FK",
+          "name": "journal_id",
+          "type": "uuid"
+        },
+        {
+          "name": "type",
+          "type": "varchar(10)",
+          "description": "entry|exit"
+        },
+        {
+          "name": "url",
+          "type": "varchar(255)"
+        }
+      ],
+      "relations": [
+        "belongs to journals"
+      ],
+      "description": "Entry and exit screenshots per journal"
+    },
+    {
+      "table": "ai_reviews",
+      "columns": [
+        {
+          "key": "PK",
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "key": "FK",
+          "name": "journal_id",
+          "type": "uuid"
+        },
+        {
+          "name": "review_text",
+          "type": "text"
+        },
+        {
+          "name": "score",
+          "type": "int"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp"
+        }
+      ],
+      "relations": [
+        "belongs to journals"
+      ],
+      "description": "AI coach feedback per journal"
+    },
+    {
+      "table": "env_config",
+      "columns": [
+        {
+          "key": "PK",
+          "name": "key",
+          "type": "varchar(100)"
+        },
+        {
+          "name": "value",
+          "type": "text"
+        }
+      ],
+      "relations": [],
+      "description": "Superadmin editable environment variables"
+    }
+  ],
+  "frontend_ui_plan": [
+    {
+      "page": "Login",
+      "route": "/login",
+      "purpose": "Discord SSO entry point",
+      "components": [
+        "DiscordButton",
+        "LoadingSpinner"
+      ]
+    },
+    {
+      "page": "Dashboard",
+      "route": "/dashboard",
+      "purpose": "Overview of recent journals, tier badge, subscription status",
+      "components": [
+        "JournalList",
+        "TierBadge",
+        "SubscriptionBanner"
+      ]
+    },
+    {
+      "page": "JournalEntry",
+      "route": "/journal/new",
+      "purpose": "Create or edit a trade journal with screenshots",
+      "components": [
+        "Form",
+        "FileUploader",
+        "EmotionSelector"
+      ]
+    },
+    {
+      "page": "JournalDetail",
+      "route": "/journal/:id",
+      "purpose": "View entry, AI review, screenshots",
+      "components": [
+        "DetailView",
+        "ImageCarousel",
+        "AIReviewPanel"
+      ]
+    },
+    {
+      "page": "TierBadge",
+      "route": "/tier",
+      "purpose": "Show current tier, points, and badge",
+      "components": [
+        "BadgeIcon",
+        "ProgressBar"
+      ]
+    },
+    {
+      "page": "Subscription",
+      "route": "/subscription",
+      "purpose": "Purchase monthly plan, view status",
+      "components": [
+        "PricingCard",
+        "PaymentForm"
+      ]
+    },
+    {
+      "page": "AdminDashboard",
+      "route": "/admin",
+      "purpose": "Edit env vars, Discord server ID",
+      "components": [
+        "KeyValueTable",
+        "SaveButton"
+      ]
+    }
+  ]
+}
