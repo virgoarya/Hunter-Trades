@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '@/utils/api';
 
+const formatCurrency = (val) => {
+  const n = Number(val) || 0;
+  return `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('id-ID', { maximumFractionDigits: 0 })}`;
+};
+
 export default function Dashboard() {
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +67,9 @@ export default function Dashboard() {
   const nextTierName = tier?.next_tier?.name || 'Next Tier';
   const points = Number(tier?.points?.total ?? tier?.points?.current ?? tier?.points?.total_points ?? 0);
   const winningTrades = Number(tier?.stats?.winning_trades ?? 0);
+  const losingTrades = Number(tier?.stats?.losing_trades ?? 0);
   const totalPnl = Number(tier?.stats?.total_pnl ?? 0);
+  const winRate = tier?.stats?.win_rate ?? 0;
   const nextTierPoints = Number(tier?.next_tier?.minPoints ?? tier?.next_tier?.min_points ?? tier?.next_tier_points ?? 0);
   const currentTierPoints = Number(tier?.current_tier?.minPoints ?? tier?.current_tier?.min_points ?? 0);
   const progressRaw = tier?.progress?.percentage ?? tier?.progress?.progress_percent ?? tier?.progress?.progressPercent;
@@ -73,6 +80,9 @@ export default function Dashboard() {
       : 0;
 
   const isActive = Boolean(subscription?.is_active || subscription?.subscription_status === 'active' || subscription?.status === 'active');
+  const activePlan = subscription?.subscription_plan || (isActive ? 'pro' : '—');
+
+  const initials = (user?.email || 'HT').slice(0, 2).toUpperCase();
 
   return (
     <div className="dashboard-layout">
@@ -103,10 +113,7 @@ export default function Dashboard() {
           </div>
 
           <div className="tier-progress-wrapper mt-2">
-            <div
-              className="tier-progress-bar"
-              style={{ width: `${progress}%` }}
-            />
+            <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
             <div className="tier-progress-label">
               <span>{points} pts</span>
               <span>{points >= nextTierPoints ? 'Max Tier' : `Next: ${nextTierName}`}</span>
@@ -117,11 +124,13 @@ export default function Dashboard() {
             <h3 className="section-title">Overview</h3>
             <div className="notification-row">
               <span>Win Rate:</span>
-              <span className="font-weight-semibold">{tier?.stats?.win_rate || '—'}</span>
+              <span className="font-weight-semibold">{winRate || '—'}</span>
             </div>
             <div className="notification-row">
               <span>Total PnL:</span>
-              <span className="font-weight-semibold">{tier?.stats?.total_pnl?.toFixed(2) || '—'}</span>
+              <span className={`font-weight-semibold ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
+                {formatCurrency(totalPnl)}
+              </span>
             </div>
           </div>
         </div>
@@ -156,108 +165,125 @@ export default function Dashboard() {
 
       {/* Main */}
       <main className="dashboard-main">
-        <header className="card detail-card">
-          <div className="detail-header">
-            <div>
-              <h1 className="font-size-2xl font-weight-bold mb-2">
-                HunterTrades Journal
-              </h1>
-              <p className="color-text-muted font-size-sm">
-                Welcome back, {user?.username || 'Trader'}!
+        {/* Account header */}
+        <header className="card account-header">
+          <div className="account-identity">
+            <div className="account-avatar" aria-hidden="true">{initials}</div>
+            <div className="account-meta">
+              <h1 className="account-title">
+                {user?.email || 'HunterTrades Trader'}
                 {user?.role === 'admin' && <span className="color-warning font-weight-medium"> (Admin)</span>}
+              </h1>
+              <p className="account-sub">
+                {activePlan === '—' ? 'Non-subscribed' : activePlan + ' plan · '}
+                {isActive ? 'active' : 'trial/inactive'}
               </p>
             </div>
-            <div className="btn-group">
-              <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
-              {user?.role === 'admin' && <Link to="/admin" className="btn btn-outline">Admin</Link>}
-              <Link to="/subscription" className="btn btn-outline">{isActive ? 'Subscription' : 'Subscribe'}</Link>
-              <button type="button" onClick={handleLogout} className="btn btn-ghost">Logout</button>
-            </div>
+          </div>
+          <div className="account-actions">
+            <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
+            <Link to="/subscription" className={isActive ? 'btn btn-outline' : 'btn btn-primary'}>
+              {isActive ? 'Subscription' : 'Subscribe'}
+            </Link>
+            <button type="button" onClick={handleLogout} className="btn btn-ghost">Logout</button>
           </div>
         </header>
 
-        {/* Stats */}
+        {/* KPI strip */}
         <div className="stats-grid">
           <div className="stat-card">
             <div className="stat-value">{journals.length}</div>
             <div className="stat-label">Journals</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{winningTrades}</div>
-            <div className="stat-label">Winning Trades</div>
+            <div className="stat-value">{winningTrades + losingTrades > 0 ? `${winningTrades}W · ${losingTrades}L` : '—'}</div>
+            <div className="stat-label">W/L Trades</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-value">{winRate ? `${winRate}%` : '—'}</div>
+            <div className="stat-label">Win Rate</div>
           </div>
           <div className="stat-card">
             <div className={`stat-value ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
-              {totalPnl.toFixed(2)}
+              {formatCurrency(totalPnl)}
             </div>
-            <div className="stat-label">Total PnL</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-value">{tier?.current_tier?.name || 'Novice'}</div>
-            <div className="stat-label">Current Tier</div>
+            <div className="stat-label">Net PnL</div>
           </div>
         </div>
 
-        {/* Recent journals */}
-        <div className="card mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="font-size-lg font-weight-semibold">Recent Journals</h2>
-            <Link to="/journal/new" className="btn btn-sm btn-primary">+ New</Link>
-          </div>
-
-          {loading ? (
-            <div className="loader">Loading...</div>
-          ) : journals.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">📊</div>
-              <p>No journals yet. Start tracking your trades!</p>
-              <Link to="/journal/new" className="btn btn-primary">Create your first journal</Link>
+        {/* Tier progress + recent journals */}
+        <div className="dash-grid">
+          {/* Recent journals */}
+          <div className="card dash-main-card">
+            <div className="card-head">
+              <h3 className="card-head__title">Recent Journals</h3>
+              <Link to="/journal/new" className="btn btn-sm btn-primary">+ New</Link>
             </div>
-          ) : (
-            <div className="scrollable-list">
-              {journals.slice(0, 6).map((j) => (
-                <Link
-                  key={j.id}
-                  to={`/journal/${j.id}`}
-                  className="stagger-list journal-item"
-                >
-                  <div className="item-icon">📈</div>
-                  <div className="item-content">
-                    <div className="item-title">{j.symbol} · {j.position}</div>
-                    <div className="item-date">{formatDate(j.created_at)}</div>
-                  </div>
-                  <div className="item-pnl">
-                    <span className={j.pnl >= 0 ? 'positive' : 'negative'}>
+
+            {loading ? (
+              <div className="loader">Loading...</div>
+            ) : journals.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">📊</div>
+                <p>No journals yet. Start tracking your trades!</p>
+                <Link to="/journal/new" className="btn btn-primary">Create your first journal</Link>
+              </div>
+            ) : (
+              <div className="journal-table">
+                <div className="journal-table__head">
+                  <span>Symbol</span>
+                  <span>Pos</span>
+                  <span>Date</span>
+                  <span className="journal-table__right">PnL</span>
+                </div>
+                {journals.slice(0, 8).map((j) => (
+                  <Link
+                    key={j.id}
+                    to={`/journal/${j.id}`}
+                    className="journal-table__row"
+                  >
+                    <span className="journal-table__symbol">{j.symbol}</span>
+                    <span className="journal-table__pos">{j.position}</span>
+                    <span className="journal-table__date">{formatDate(j.created_at)}</span>
+                    <span className={`journal-table__right ${j.pnl >= 0 ? 'positive' : 'negative'}`}>
                       {j.pnl >= 0 ? '+' : ''}{j.pnl.toFixed(2)}
                     </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
 
-        {/* Subscription banner */}
-        {!isActive && (
-          <div className="card card--warning mt-6">
-            <div className="row-between gap-4">
-              <div className="row-start gap-3">
-                <span className="icon-lg" aria-hidden="true">💰</span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-weight-semibold mb-2">Next Tier Unlocked</h3>
-                  <p className="text-sm color-text-muted">
-                    Upgrade to Premium for unlimited AI reviews & advanced analytics
-                  </p>
+          {/* Side panel: tier + next tier progress */}
+          <div className="dash-side-panel">
+            <div className="card sidebar-card">
+              <h3 className="section-title">Tier Progress</h3>
+              <div className="tier-progress-wrapper">
+                <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
+                <div className="tier-progress-label">
+                  <span>{points} pts</span>
+                  <span>{points >= nextTierPoints ? 'Max Tier' : `${points - currentTierPoints}/${nextTierPoints - currentTierPoints}`}</span>
                 </div>
               </div>
-              <Link to="/subscription" className="btn btn-primary">Upgrade Now</Link>
+              <p className="text-sm color-text-muted mt-2">
+                {points >= nextTierPoints
+                  ? `Anda di level ${currentTierName}.`
+                  : `Sisa ${Math.max(0, nextTierPoints - points)} poin ke ${nextTierName}.`}
+              </p>
             </div>
+
+            {!isActive && (
+              <div className="card card--warning">
+                <h3 className="section-title">Upgrade Needed</h3>
+                <p className="text-sm color-text-muted">
+                  Unlock unlimited AI reviews & advanced analytics by upgrading.
+                </p>
+                <Link to="/subscription" className="btn btn-primary btn-sm mt-2">Upgrade Now</Link>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </main>
-
-      {/* Mobile Bottom Navigation (Windows 11 Taskbar style) */}
-
     </div>
   );
 }

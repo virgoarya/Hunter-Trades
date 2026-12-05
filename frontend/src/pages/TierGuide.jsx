@@ -14,7 +14,7 @@ const SCORING = [
   { icon: '+10', label: 'Setiap journal trading yang dicatat' },
   { icon: '+5', label: 'Bonus screenshot entry & exit lengkap' },
   { icon: '+5', label: 'Bonus catatan detail (> 50 karakter)' },
-  { icon: '−2/hari', label: 'Penalti: (hari terakhir − 7) × 2 poin', negative: true }
+  { icon: '−2/hari*', label: 'Penalti setelah 7 hari bolong: (hari terakhir − 7) × 2 poin', negative: true }
 ];
 
 const TIPS = [
@@ -69,6 +69,7 @@ export default function TierGuide() {
               </div>
             ))}
           </div>
+        <p className="muted text-xs mt-2">*Penalti berlaku setelah 7 hari tanpa trade terakhir, dihitung dari selisih hari setelah 7 hari itu.</p>
         </section>
 
         <section className="guide-section">
