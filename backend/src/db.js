@@ -94,6 +94,30 @@ async function ensureSchema() {
         value text NOT NULL,
         updated_at    timestamptz NOT NULL DEFAULT now()
       );
+      CREATE TABLE IF NOT EXISTS daily_journals (
+        id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        date       date NOT NULL,
+        mood       varchar(50) NOT NULL DEFAULT 'Neutral',
+        plan       varchar(20) NOT NULL,
+        risk_appetite numeric(5,2) NOT NULL DEFAULT 0,
+        notes      text NOT NULL DEFAULT '',
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS journal_imports (
+        id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        external_id varchar(255) NOT NULL,
+        imported_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS audit_log (
+        id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        action     varchar(255) NOT NULL,
+        detail     text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
 
       -- Quota / usage bookkeeping
       CREATE TABLE IF NOT EXISTS ai_review_quota (
@@ -111,6 +135,16 @@ async function ensureSchema() {
         status           varchar(20) NOT NULL DEFAULT 'active',
         created_at       timestamptz NOT NULL DEFAULT now(),
         updated_at       timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE IF NOT EXISTS payment_orders (
+        id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        order_id            varchar(255) NOT NULL UNIQUE,
+        user_id             uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        plan                varchar(20) NOT NULL,
+        amount              integer NOT NULL,
+        status              varchar(20) NOT NULL DEFAULT 'pending',
+        created_at          timestamptz NOT NULL DEFAULT now(),
+        updated_at          timestamptz NOT NULL DEFAULT now()
       );
 
       CREATE TABLE IF NOT EXISTS badges (
@@ -414,7 +448,9 @@ class Db {
       position_size = 0,
       account_balance_at_trade = 0,
       projected_pnl = 0,
-      breach_detected = false
+      breach_detected = false,
+      tags = [],
+      template_id = null
     } = riskFields;
 
     let accountId = account_id;
@@ -434,14 +470,14 @@ class Db {
     }
     const res = await pool.query(
       `INSERT INTO journals
-        (id, user_id, account_id, symbol, position, entry_time, exit_time, pnl, emotion, notes,
+        (id, user_id, account_id, symbol, position, entry_time, exit_time, pnl, emotion, notes, tags, template_id,
          stop_loss, take_profit, risk_pct, position_size, account_balance_at_trade,
          projected_pnl, breach_detected, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $20)
        RETURNING *`,
       [
         id, user_id, accountId, symbol, position, entry_time || now, exit_time || null, pnl || 0,
-        emotion || 'Neutral', notes || '', stop_loss, take_profit, risk_pct,
+        emotion || 'Neutral', notes || '', JSON.stringify(tags), template_id, stop_loss, take_profit, risk_pct,
         position_size, account_balance_at_trade, projected_pnl, breach_detected, now
       ]
     );
@@ -611,6 +647,8 @@ class Db {
       pnl: num(row.pnl),
       emotion: row.emotion,
       notes: row.notes,
+      tags: row.tags || [],
+      template_id: row.template_id || null,
       stop_loss: num(row.stop_loss),
       take_profit: num(row.take_profit),
       risk_pct: num(row.risk_pct),
@@ -758,6 +796,24 @@ class Db {
       [id, userId, midtransSubId, nextBilling]
     );
   }
+  async createPaymentOrder(orderId, userId, plan, amount) {
+    return query(
+      `INSERT INTO payment_orders (order_id, user_id, plan, amount) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (order_id) DO NOTHING RETURNING *`,
+      [orderId, userId, plan, amount]
+    );
+  }
+
+  async getPaymentOrder(orderId) {
+    return query('SELECT * FROM payment_orders WHERE order_id = $1', [orderId]);
+  }
+
+  async updatePaymentOrderStatus(orderId, status) {
+    await pool.query(
+      'UPDATE payment_orders SET status = $1, updated_at = now() WHERE order_id = $2',
+      [status, orderId]
+    );
+  }
 
   async deactivateSubscription(userId) {
     await pool.query(
@@ -767,12 +823,12 @@ class Db {
     await pool.query('DELETE FROM subscription_cycles WHERE user_id = $1', [userId]);
   }
 
-  // --- audit ---
-  async logAction(userId, action, detail) {
-    const id = crypto.randomUUID();
+   // --- audit ---
+   async logAction(userId, action, detail) {
+     const id = crypto.randomUUID();
     await pool.query(
       `INSERT INTO audit_log (id, user_id, action, detail) VALUES ($1, $2, $3, $4)`,
-      [id, userId, action, detail || null]
+      [id, userId, action, detail || '']
     );
   }
 

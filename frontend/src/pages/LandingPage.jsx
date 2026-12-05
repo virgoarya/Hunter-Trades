@@ -3,24 +3,11 @@ import { useNavigate } from 'react-router-dom';
 
 export const PRICING_PLANS = [
   {
-    tier: 'STARTER',
-    tag: '14 Hari Gratis',
-    price: 'Rp 80.000',
-    period: '30 days',
-    blurb: 'Mulai jurnal trading dan analitik dasar tanpa perlu banyak paket.',
-    highlight: false,
-    features: [
-      'Journal trading + screenshot entry & exit',
-      'AI Coach review 1× per minggu',
-      'Poin, badge tier & leaderboard komunitas',
-      'Analitik P&L, win rate & drawdown'
-    ]
-  },
-  {
     tier: 'PRO',
     tag: 'Populer',
+    plan: 'pro',
     price: 'Rp 120.000',
-    period: '30 days',
+    period: '/bulan',
     blurb: 'Untuk trader aktif yang ingin tahu di mana disiplin dan profit runtuh.',
     highlight: true,
     features: [
@@ -35,16 +22,19 @@ export const PRICING_PLANS = [
     ]
   },
   {
-    tier: 'ESSENTIALS',
-    tag: 'Hemat 40%',
-    price: 'Rp 720.000',
-    blurb: 'Satu paket tahunan hemat 40% untuk yang sudah setia trading bersama kita.',
+    tier: 'ENTERPRISE',
+    tag: 'Terklasifikasi',
+    plan: 'enterprise',
+    price: 'Rp 499.000',
+    period: '/bulan',
+    blurb: 'Untuk tim profesional yang butuh kontrol risiko dan prioritas penuh.',
     highlight: false,
     features: [
       'Semua fitur PRO',
-      'Harga tahunan hemat 40%',
-      'Support prioritas',
-      'Analitik lanjutan + CSV export'
+      'Alert risiko kustom & notifikasi real-time',
+      'Dashboard akun khusus & prioritas support',
+      'Akses API & integrasi broker',
+      'AI Coach review 1× per minggu (lebih lengkap)'
     ]
   }
 ];
@@ -468,7 +458,7 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <button type="button" className={`btn ${plan.highlight ? 'btn--primary' : 'btn--ghost'} btn--full plan-cta`} onClick={() => { setShowPackageModal(false); navigate('/login'); }}>
+                  <button type="button" className={`btn ${plan.highlight ? 'btn--primary' : 'btn--ghost'} btn--full plan-cta`} onClick={() => { setShowPackageModal(false); navigate('/login?plan=' + plan.tier); }}>
                     Pilih {plan.tier}
                     <span className="btn-arrow" aria-hidden="true">→</span>
                   </button>

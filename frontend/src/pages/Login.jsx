@@ -9,13 +9,16 @@ export default function Login() {
   const inviteUrl = searchParams.get('invite') || 'https://discord.gg/huntertrades';
   const isNotMember = gateError === 'not_member';
 
+  const planParam = searchParams.get('plan');
+  const plan = ['starter', 'pro', 'enterprise'].includes(planParam) ? planParam : 'pro';
+
   useEffect(() => {
     if (isNotMember) setLoading(null);
   }, [isNotMember]);
 
   const handleDiscordLogin = () => {
     setLoading('discord');
-    window.location.href = '/api/auth/discord';
+    window.location.href = `/api/auth/discord?plan=${encodeURIComponent(plan)}`;
   };
 
   return (

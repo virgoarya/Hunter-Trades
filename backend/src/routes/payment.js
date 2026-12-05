@@ -18,6 +18,12 @@ function verifyMidtransSignature({ order_id, status_code, gross_amount, signatur
   return expected === signature_key;
 }
 
+// Amounts for each plan
+const PLAN_AMOUNTS = {
+  pro: 120000,
+  enterprise: 499000
+};
+
 // POST /api/payment/checkout - Create Snap Token
 router.post('/checkout', authenticateToken, async (req, res) => {
   try {
@@ -25,9 +31,11 @@ router.post('/checkout', authenticateToken, async (req, res) => {
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     const orderId = `order-${Date.now()}-${user.id.substring(0, 8)}`;
+    const plan = ['pro', 'enterprise'].includes(req.body.plan) ? req.body.plan : 'pro';
+    const grossAmount = PLAN_AMOUNTS[plan] || PLAN_AMOUNTS.pro;
 
-    const plan = req.body.plan || 'pro';
-    const grossAmount = plan === 'enterprise' ? 499000 : 120000;
+    // Persist order+plan so the webhook activates with the correct plan
+    await db.createPaymentOrder(orderId, user.id, plan, grossAmount);
 
     const payload = JSON.stringify({
       transaction_details: {
@@ -38,7 +46,6 @@ router.post('/checkout', authenticateToken, async (req, res) => {
         first_name: (user.email || '').split('@')[0] || 'HunterTrades',
         email: user.email || undefined
       },
-      // store user_id in custom_field so webhook can read it
       custom_field1: user.id
     });
 
@@ -92,9 +99,13 @@ router.post('/webhook', async (req, res) => {
     const targetUserId = userId;
     if (targetUserId) {
       try {
+        // Read the stored plan and amount to activate with correct values
+        const order = await db.getPaymentOrder(order_id);
+        const plan = order?.plan || order[0]?.plan || 'pro';
         const nextBilling = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-        await db.activateSubscription(targetUserId, order_id, nextBilling);
-        await db.logAction(targetUserId, 'subscription_activated', `Midtrans order ${order_id}`);
+        await db.activateSubscription(targetUserId, order_id, nextBilling, plan);
+        await db.updatePaymentOrderStatus(order_id, 'completed');
+        await db.logAction(targetUserId, 'subscription_activated', `Midtrans order ${order_id} plan=${plan}`);
       } catch (err) {
         console.error('Failed to activate subscription:', err);
       }
