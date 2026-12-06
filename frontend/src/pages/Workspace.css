@@ -772,3 +772,5 @@
   .ws-timer-pill { padding: 0 10px; }
   .ws-hero-title { font-size: 22px; }
 }
+.ws-app-item svg, .ws-rail-item svg { display: block; }
+.ws-continue-icon svg, .ws-app-row-icon svg, .ws-rail-upgrade-icon svg, .ws-switcher svg, .ws-search-pill svg, .ws-timer-pill svg, .ws-icon-btn svg, .ws-continue-arrow svg, .ws-news-icon svg, .ws-fab svg { display: block; }
