@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { api } from '@/utils/api';
 
 const formatCurrency = (val) => {
@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     let cancelled = false;
@@ -84,143 +85,145 @@ export default function Dashboard() {
 
   const isActive = Boolean(subscription?.is_active || subscription?.subscription_status === 'active' || subscription?.status === 'active');
   const activePlan = subscription?.subscription_plan || (isActive ? 'pro' : '—');
-
+  const totalTrades = Number(stats?.total_trades ?? 0);
   const initials = (user?.email || 'HT').slice(0, 2).toUpperCase();
+  const firstName = user?.email ? user.email.split('@')[0] : 'Trader';
 
   return (
     <div className="dashboard-layout">
       {/* Sidebar */}
       <aside className="dashboard-sidebar">
-        <div className="card sidebar-card">
-          <div className="tier-badges">
-            <div className={`tier-badge ${tier?.current_tier?.level === 0 ? 'active' : ''}`}>
-              <div className="badge-icon">🥉</div>
-              <span className="badge-name">Bronze</span>
-            </div>
-            <div className={`tier-badge ${tier?.current_tier?.level === 1 ? 'active' : ''}`}>
-              <div className="badge-icon">🥈</div>
-              <span className="badge-name">Silver</span>
-            </div>
-            <div className={`tier-badge ${tier?.current_tier?.level === 2 ? 'active' : ''}`}>
-              <div className="badge-icon">🥇</div>
-              <span className="badge-name">Gold</span>
-            </div>
-            <div className={`tier-badge ${tier?.current_tier?.level === 3 ? 'active' : ''}`}>
-              <div className="badge-icon">💎</div>
-              <span className="badge-name">Diamond</span>
-            </div>
-            <div className={`tier-badge ${tier?.current_tier?.level === 4 ? 'active' : ''}`}>
-              <div className="badge-icon">👑</div>
-              <span className="badge-name">Apex</span>
-            </div>
+        <Link to="/dashboard" className="dashboard-brand" aria-label="HunterTrades Home">
+          <span className="dashboard-brand-mark" aria-hidden="true">HT</span>
+          <div className="dashboard-brand-text">
+            <span className="dashboard-brand-name">HunterTrades</span>
+            <span className="dashboard-brand-sub">Prop Trading Journal</span>
           </div>
+        </Link>
 
-          <div className="tier-progress-wrapper mt-2">
+        <nav className="dashboard-nav" aria-label="Main navigation">
+          <Link to="/dashboard" className={location.pathname === '/dashboard' ? 'dashboard-nav-item active' : 'dashboard-nav-item'}>
+            <span className="dashboard-nav-icon" aria-hidden="true">📊</span>
+            <span>Dashboard</span>
+          </Link>
+          <Link to="/journal/new" className="dashboard-nav-item">
+            <span className="dashboard-nav-icon" aria-hidden="true">➕</span>
+            <span>New Journal</span>
+          </Link>
+          <Link to="/analytics" className="dashboard-nav-item">
+            <span className="dashboard-nav-icon" aria-hidden="true">📈</span>
+            <span>Analytics</span>
+          </Link>
+          <Link to="/risk" className="dashboard-nav-item">
+            <span className="dashboard-nav-icon" aria-hidden="true">⚠️</span>
+            <span>Risk</span>
+          </Link>
+          <Link to="/trading-plans" className="dashboard-nav-item">
+            <span className="dashboard-nav-icon" aria-hidden="true">📋</span>
+            <span>Trading Plans</span>
+          </Link>
+          <Link to="/tier" className="dashboard-nav-item">
+            <span className="dashboard-nav-icon" aria-hidden="true">🏆</span>
+            <span>Tier</span>
+          </Link>
+        </nav>
+
+        <div className="dashboard-sidebar-card">
+          <div className="dashboard-tier-head">
+            <span className="dashboard-tier-name">{currentTierName}</span>
+            <span className="dashboard-tier-pts">{points} pts</span>
+          </div>
+          <div className="tier-progress-wrapper">
             <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
-            <div className="tier-progress-label">
-              <span>{points} pts</span>
-              <span>{points >= nextTierPoints ? 'Max Tier' : `Next: ${nextTierName}`}</span>
-            </div>
           </div>
-
-          <div className="sidebar-card mt-4">
-            <h3 className="section-title">Overview</h3>
-            <div className="notification-row">
-              <span>Win Rate:</span>
-              <span className="font-weight-semibold">{winRate}</span>
-            </div>
-            <div className="notification-row">
-              <span>Total PnL:</span>
-              <span className={`font-weight-semibold ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
-                {formatCurrency(totalPnl)}
-              </span>
-            </div>
-          </div>
+          <p className="dashboard-tier-sub">
+            {points >= nextTierPoints
+              ? 'Max tier reached'
+              : `${Math.max(0, nextTierPoints - points)} pts to ${nextTierName}`}
+          </p>
         </div>
 
-        <div className="card sidebar-card mt-4">
-          <h3 className="section-title">Quick Actions</h3>
-          <div className="btn-group">
-            <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
-            <Link to="/tier" className="btn btn-secondary">View Tier</Link>
-            <Link to="/analytics" className="btn btn-outline">Analytics</Link>
-            <Link to="/risk" className="btn btn-outline">Risk Dashboard</Link>
-            <Link to="/trading-plans" className="btn btn-outline">Trading Plans</Link>
-          </div>
+        <div className="dashboard-sidebar-actions">
+          <Link to="/journal/new" className="btn btn-primary dashboard-cta">+ New Journal</Link>
         </div>
 
-        <div className="card sidebar-card mt-4">
-          <h3 className="section-title">Notifications</h3>
-          {notifications.length === 0 ? (
-            <p className="text-sm color-text-muted">No notifications</p>
-          ) : (
-            <ul className="notification-row list-none p-0">
-              {notifications.slice(0, 5).map((n, i) => (
-                <li key={i} className="notification-row">
-                  <span>🔔</span>
-                  <span>{n}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="dashboard-user">
+          <div className="account-avatar" aria-hidden="true">{initials}</div>
+          <div className="dashboard-user-meta">
+            <span className="dashboard-user-email">{user?.email || 'HunterTrades Trader'}</span>
+            <span className={`dashboard-user-plan ${isActive ? 'active' : ''}`}>
+              {activePlan === '—' ? 'Non-subscribed' : activePlan + ' plan'}
+            </span>
+          </div>
+          <button type="button" onClick={handleLogout} className="dashboard-user-logout" aria-label="Logout">Logout</button>
         </div>
       </aside>
 
       {/* Main */}
       <main className="dashboard-main">
-        {/* Account header */}
-        <header className="account-header">
-          <div className="account-identity">
-            <div className="account-avatar" aria-hidden="true">{initials}</div>
-            <div className="account-meta">
-              <h1 className="account-title">
-                {user?.email || 'HunterTrades Trader'}
-                {user?.role === 'admin' && <span className="color-warning font-weight-medium"> (Admin)</span>}
-              </h1>
-              <p className="account-sub">
-                {activePlan === '—' ? 'Non-subscribed' : activePlan + ' plan · '}
-                {isActive ? 'active' : 'trial/inactive'}
-              </p>
-            </div>
+        {/* Hero header */}
+        <header className="dashboard-hero">
+          <div className="dashboard-hero-content">
+            <p className="dashboard-eyebrow">Dashboard</p>
+            <h1 className="dashboard-hero-title">Halo, {firstName}</h1>
+            <p className="dashboard-hero-sub">
+              {journals.length} journals · {winningTrades}W / {losingTrades}L · {winRate} win rate
+            </p>
           </div>
-          <div className="account-actions">
-            <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
-            <Link to="/subscription" className={isActive ? 'btn btn-outline' : 'btn btn-primary'}>
+          <div className="dashboard-hero-actions">
+            <Link to="/subscription" className={`btn ${isActive ? 'btn-outline' : 'btn-primary'}`}>
               {isActive ? 'Subscription' : 'Subscribe'}
             </Link>
+            <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
             <button type="button" onClick={handleLogout} className="btn btn-ghost">Logout</button>
           </div>
         </header>
 
         {/* KPI strip */}
-        <div className="stats-grid">
+        <div className="dashboard-kpi">
           <div className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-icon" aria-hidden="true">📓</span>
+              <span className="stat-label">Journals</span>
+            </div>
             <div className="stat-value">{journals.length}</div>
-            <div className="stat-label">Journals</div>
+            <div className="stat-sub">Total journal entries</div>
           </div>
           <div className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-icon" aria-hidden="true">⚔️</span>
+              <span className="stat-label">W/L Trades</span>
+            </div>
             <div className="stat-value">{winningTrades + losingTrades > 0 ? `${winningTrades}W · ${losingTrades}L` : '—'}</div>
-            <div className="stat-label">W/L Trades</div>
+            <div className="stat-sub">{totalTrades} total trades</div>
           </div>
           <div className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-icon" aria-hidden="true">🎯</span>
+              <span className="stat-label">Win Rate</span>
+            </div>
             <div className="stat-value">{winRate}</div>
-            <div className="stat-label">Win Rate</div>
+            <div className="stat-sub">{winningTrades} wins / {losingTrades} losses</div>
           </div>
           <div className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-icon" aria-hidden="true">💰</span>
+              <span className="stat-label">Net PnL</span>
+            </div>
             <div className={`stat-value ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
               {formatCurrency(totalPnl)}
             </div>
-            <div className="stat-label">Net PnL</div>
+            <div className="stat-sub">{totalPnl >= 0 ? 'Total profit' : 'Total loss'}</div>
           </div>
         </div>
 
-        {/* Tier progress + recent journals */}
+        {/* Main grid */}
         <div className="dash-grid">
           {/* Recent journals */}
           <div className="card dash-main-card">
             <div className="card-head">
               <h3 className="card-head__title">Recent Journals</h3>
-              <Link to="/journal/new" className="btn btn-sm btn-primary">+ New</Link>
+              <Link to="/analytics" className="btn btn-sm btn-outline">View Analytics</Link>
             </div>
 
             {loading ? (
@@ -246,10 +249,12 @@ export default function Dashboard() {
                     className="journal-table__row"
                   >
                     <span className="journal-table__symbol">{j.symbol}</span>
-                    <span className="journal-table__pos">{j.position}</span>
+                    <span className={`journal-table__pos journal-table__pos--${(j.position || '').toLowerCase()}`}>
+                      {j.position || '—'}
+                    </span>
                     <span className="journal-table__date">{formatDate(j.created_at)}</span>
                     <span className={`journal-table__right ${j.pnl >= 0 ? 'positive' : 'negative'}`}>
-                      {j.pnl >= 0 ? '+' : ''}{j.pnl.toFixed(2)}
+                      {j.pnl >= 0 ? '+' : ''}{Number(j.pnl || 0).toFixed(2)}
                     </span>
                   </Link>
                 ))}
@@ -257,7 +262,7 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Side panel: tier + next tier progress */}
+          {/* Side panel: tier + upgrade */}
           <div className="dash-side-panel">
             <div className="sidebar-card">
               <h3 className="section-title">Tier Progress</h3>
