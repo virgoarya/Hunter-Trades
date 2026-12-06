@@ -65,7 +65,7 @@ function ProtectedRoute({ children }) {
 
 function PublicHome() {
   const token = localStorage.getItem('ht_token');
-  return token ? <Navigate to="/dashboard" replace /> : <LandingPage />;
+  return token ? <Navigate to="/workspace" replace /> : <LandingPage />;
 }
 
 export default function App() {

@@ -69,7 +69,7 @@ if (process.env.NODE_ENV !== 'production' && code === 'demo_code') {
   if (req.headers.accept && req.headers.accept.includes('application/json')) {
     return res.json({ token, user });
   }
-  return res.redirect(`${frontendUrl}/dashboard?token=${token}`);
+  return res.redirect(`${frontendUrl}/workspace?token=${token}`);
 }
 
 const env = await db.getEnvConfig();
@@ -158,7 +158,7 @@ const guildId = process.env.DISCORD_GUILD_ID || env.DISCORD_GUILD_ID;
       return res.json({ token, user });
     }
 
-    res.redirect(`${frontendUrl}/dashboard?token=${token}`);
+    res.redirect(`${frontendUrl}/workspace?token=${token}`);
   } catch (error) {
     res.status(500).json({ error: 'Failed to process Discord authentication', details: error.message });
   }
