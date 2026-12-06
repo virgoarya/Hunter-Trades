@@ -116,6 +116,7 @@ export default function Dashboard() {
   const curve = buildCurve(journals);
 
   const navItems = [
+    ['/workspace', '🧭', 'Workspace'],
     ['/dashboard', '📊', 'Dashboard'],
     ['/journal/new', '➕', 'New Journal'],
     ['/analytics', '📈', 'Analytics'],

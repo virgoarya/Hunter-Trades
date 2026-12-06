@@ -22,6 +22,7 @@ import Calculators from './pages/Calculators';
 import TradingPlans from './pages/TradingPlans';
 import Charts from './pages/Charts';
 import Backtester from './pages/Backtester';
+import Workspace from './pages/Workspace';
 
 function Layout({ children }) {
   return (
@@ -72,6 +73,14 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<PublicHome />} />
+      <Route
+        path="/workspace"
+        element={
+          <ProtectedRoute>
+            <Workspace />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/dashboard"
         element={
