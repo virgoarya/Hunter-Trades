@@ -7,6 +7,32 @@ const formatCurrency = (val) => {
   return `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('id-ID', { maximumFractionDigits: 0 })}`;
 };
 
+const W = 320;
+const H = 96;
+const PAD = 10;
+
+function buildCurve(rows) {
+  const pts = [{ v: 0, label: 'start' }];
+  [...rows]
+    .filter((j) => j && j.created_at)
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .forEach((j) => {
+      const prev = pts[pts.length - 1].v;
+      pts.push({ v: prev + (Number(j.pnl) || 0), label: j.symbol });
+    });
+  if (pts.length < 2) return { line: '', area: '', last: 0, min: 0, max: 0, hasData: false };
+
+  const values = pts.map((p) => p.v);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const span = max - min || 1;
+  const x = (i) => PAD + (i / (pts.length - 1)) * (W - PAD * 2);
+  const y = (v) => H - PAD - ((v - min) / span) * (H - PAD * 2);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(pts.length - 1).toFixed(1)},${H - PAD} L${PAD},${H - PAD} Z`;
+  return { line, area, last: values[values.length - 1], min, max, hasData: true };
+}
+
 export default function Dashboard() {
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -14,7 +40,6 @@ export default function Dashboard() {
   const [tier, setTier] = useState(null);
   const [subscription, setSubscription] = useState(null);
   const [stats, setStats] = useState(null);
-  const [notifications, setNotifications] = useState([]);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -88,209 +113,207 @@ export default function Dashboard() {
   const totalTrades = Number(stats?.total_trades ?? 0);
   const initials = (user?.email || 'HT').slice(0, 2).toUpperCase();
   const firstName = user?.email ? user.email.split('@')[0] : 'Trader';
+  const curve = buildCurve(journals);
+
+  const navItems = [
+    ['/dashboard', '📊', 'Dashboard'],
+    ['/journal/new', '➕', 'New Journal'],
+    ['/analytics', '📈', 'Analytics'],
+    ['/risk', '⚠️', 'Risk'],
+    ['/trading-plans', '📋', 'Trading Plans'],
+    ['/tier', '🏆', 'Tier'],
+  ];
 
   return (
-    <div className="dashboard-layout">
-      {/* Sidebar */}
-      <aside className="dashboard-sidebar">
-        <Link to="/dashboard" className="dashboard-brand" aria-label="HunterTrades Home">
-          <span className="dashboard-brand-mark" aria-hidden="true">HT</span>
-          <div className="dashboard-brand-text">
-            <span className="dashboard-brand-name">HunterTrades</span>
-            <span className="dashboard-brand-sub">Prop Trading Journal</span>
-          </div>
+    <div className="dt-app">
+      <header className="dt-topbar">
+        <Link to="/dashboard" className="dt-brand" aria-label="HunterTrades Home">
+          <span className="dt-brand-mark" aria-hidden="true">HT</span>
+          <span className="dt-brand-name">HunterTrades</span>
         </Link>
 
-        <nav className="dashboard-nav" aria-label="Main navigation">
-          <Link to="/dashboard" className={location.pathname === '/dashboard' ? 'dashboard-nav-item active' : 'dashboard-nav-item'}>
-            <span className="dashboard-nav-icon" aria-hidden="true">📊</span>
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/journal/new" className="dashboard-nav-item">
-            <span className="dashboard-nav-icon" aria-hidden="true">➕</span>
-            <span>New Journal</span>
-          </Link>
-          <Link to="/analytics" className="dashboard-nav-item">
-            <span className="dashboard-nav-icon" aria-hidden="true">📈</span>
-            <span>Analytics</span>
-          </Link>
-          <Link to="/risk" className="dashboard-nav-item">
-            <span className="dashboard-nav-icon" aria-hidden="true">⚠️</span>
-            <span>Risk</span>
-          </Link>
-          <Link to="/trading-plans" className="dashboard-nav-item">
-            <span className="dashboard-nav-icon" aria-hidden="true">📋</span>
-            <span>Trading Plans</span>
-          </Link>
-          <Link to="/tier" className="dashboard-nav-item">
-            <span className="dashboard-nav-icon" aria-hidden="true">🏆</span>
-            <span>Tier</span>
-          </Link>
+        <nav className="dt-nav" aria-label="Main navigation">
+          {navItems.map(([to, icon, label]) => (
+            <Link key={to} to={to} className={location.pathname === to ? 'dt-nav-item active' : 'dt-nav-item'}>
+              <span className="dt-nav-icon" aria-hidden="true">{icon}</span>
+              <span>{label}</span>
+            </Link>
+          ))}
         </nav>
 
-        <div className="dashboard-sidebar-card">
-          <div className="dashboard-tier-head">
-            <span className="dashboard-tier-name">{currentTierName}</span>
-            <span className="dashboard-tier-pts">{points} pts</span>
-          </div>
-          <div className="tier-progress-wrapper">
-            <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
-          </div>
-          <p className="dashboard-tier-sub">
-            {points >= nextTierPoints
-              ? 'Max tier reached'
-              : `${Math.max(0, nextTierPoints - points)} pts to ${nextTierName}`}
-          </p>
-        </div>
-
-        <div className="dashboard-sidebar-actions">
-          <Link to="/journal/new" className="btn btn-primary dashboard-cta">+ New Journal</Link>
-        </div>
-
-        <div className="dashboard-user">
-          <div className="account-avatar" aria-hidden="true">{initials}</div>
-          <div className="dashboard-user-meta">
-            <span className="dashboard-user-email">{user?.email || 'HunterTrades Trader'}</span>
-            <span className={`dashboard-user-plan ${isActive ? 'active' : ''}`}>
-              {activePlan === '—' ? 'Non-subscribed' : activePlan + ' plan'}
+        <div className="dt-account">
+          <div className="dt-account-chip">
+            <span className="account-avatar" aria-hidden="true">{initials}</span>
+            <span className="dt-account-meta">
+              <span className="dt-account-email">{user?.email || 'HunterTrades Trader'}</span>
+              <span className={`dt-account-plan ${isActive ? 'active' : ''}`}>
+                {activePlan === '—' ? 'Non-subscribed' : activePlan + ' plan'}
+              </span>
             </span>
           </div>
-          <button type="button" onClick={handleLogout} className="dashboard-user-logout" aria-label="Logout">Logout</button>
+          <Link to="/journal/new" className="btn btn-primary dt-cta">+ New Journal</Link>
+          <button type="button" onClick={handleLogout} className="btn btn-ghost dt-logout">Logout</button>
         </div>
-      </aside>
+      </header>
 
-      {/* Main */}
-      <main className="dashboard-main">
-        {/* Hero header */}
-        <header className="dashboard-hero">
-          <div className="dashboard-hero-content">
-            <p className="dashboard-eyebrow">Dashboard</p>
-            <h1 className="dashboard-hero-title">Halo, {firstName}</h1>
-            <p className="dashboard-hero-sub">
-              {journals.length} journals · {winningTrades}W / {losingTrades}L · {winRate} win rate
-            </p>
+      <main className="dt-main">
+        {/* Hero section */}
+        <section className="dt-hero" aria-labelledby="hero-title">
+          <div className="dt-hero-left">
+            <div className="dt-pnl">
+              <span className="dt-pnl-label">Net PnL</span>
+              <span className={`dt-pnl-value ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
+                {formatCurrency(totalPnl)}
+              </span>
+            </div>
+
+            <div className="dt-equity" role="img" aria-label={`Equity curve, final ${curve.hasData ? formatCurrency(curve.last) : 'no data'}`}>
+              {curve.hasData ? (
+                <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="dt-equity-svg">
+                  <defs>
+                    <linearGradient id="dt-equity-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={curve.area} fill="url(#dt-equity-grad)" />
+                  <path d={curve.line} stroke="var(--color-primary)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <div className="dt-equity-empty">No equity data yet</div>
+              )}
+              <div className="dt-equity-meta">
+                <span>{journals.filter(j => j && j.created_at).length} trades</span>
+                <span className="dt-equity-last">{curve.hasData ? `Last ${curve.last >= 0 ? '+' : ''}${Number(curve.last).toFixed(2)}` : '—'}</span>
+              </div>
+            </div>
           </div>
-          <div className="dashboard-hero-actions">
-            <Link to="/subscription" className={`btn ${isActive ? 'btn-outline' : 'btn-primary'}`}>
-              {isActive ? 'Subscription' : 'Subscribe'}
-            </Link>
-            <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
-            <button type="button" onClick={handleLogout} className="btn btn-ghost">Logout</button>
+
+          <div className="dt-hero-right">
+            <h1 id="hero-title" className="dt-greeting">Halo, {firstName}</h1>
+            <p className="dt-hero-sub">{journals.length} journals · {winningTrades}W / {losingTrades}L · {winRate} win rate</p>
+
+            <div className="dt-hero-stats">
+              <div className="dt-hstat">
+                <span className="dt-hstat-label">Tier</span>
+                <span className="dt-hstat-value">{currentTierName}</span>
+              </div>
+              <div className="dt-hstat">
+                <span className="dt-hstat-label">Progress</span>
+                <span className="dt-hstat-value">{Math.round(progress)}%</span>
+              </div>
+              <div className="dt-hstat">
+                <span className="dt-hstat-label">Points</span>
+                <span className="dt-hstat-value">{points} pts</span>
+              </div>
+            </div>
+
+            <div className="dt-hero-actions">
+              <Link to="/subscription" className={`btn ${isActive ? 'btn-outline' : 'btn-primary'}`}>
+                {isActive ? 'Subscription' : 'Subscribe'}
+              </Link>
+              <Link to="/journal/new" className="btn btn-primary">+ New Journal</Link>
+            </div>
           </div>
-        </header>
+        </section>
 
         {/* KPI strip */}
-        <div className="dashboard-kpi">
-          <div className="stat-card">
-            <div className="stat-card-top">
-              <span className="stat-icon" aria-hidden="true">📓</span>
-              <span className="stat-label">Journals</span>
+        <section className="dt-kpi" aria-label="Key metrics">
+          <div className="dt-kpi-item">
+            <span className="dt-kpi-icon" aria-hidden="true">📓</span>
+            <div>
+              <span className="dt-kpi-value">{journals.length}</span>
+              <span className="dt-kpi-label">Journals</span>
             </div>
-            <div className="stat-value">{journals.length}</div>
-            <div className="stat-sub">Total journal entries</div>
           </div>
-          <div className="stat-card">
-            <div className="stat-card-top">
-              <span className="stat-icon" aria-hidden="true">⚔️</span>
-              <span className="stat-label">W/L Trades</span>
+          <div className="dt-kpi-item">
+            <span className="dt-kpi-icon" aria-hidden="true">⚔️</span>
+            <div>
+              <span className="dt-kpi-value">{winningTrades + losingTrades > 0 ? `${winningTrades}W · ${losingTrades}L` : '—'}</span>
+              <span className="dt-kpi-label">W/L Trades</span>
             </div>
-            <div className="stat-value">{winningTrades + losingTrades > 0 ? `${winningTrades}W · ${losingTrades}L` : '—'}</div>
-            <div className="stat-sub">{totalTrades} total trades</div>
           </div>
-          <div className="stat-card">
-            <div className="stat-card-top">
-              <span className="stat-icon" aria-hidden="true">🎯</span>
-              <span className="stat-label">Win Rate</span>
+          <div className="dt-kpi-item">
+            <span className="dt-kpi-icon" aria-hidden="true">🎯</span>
+            <div>
+              <span className="dt-kpi-value">{winRate}</span>
+              <span className="dt-kpi-label">Win Rate</span>
             </div>
-            <div className="stat-value">{winRate}</div>
-            <div className="stat-sub">{winningTrades} wins / {losingTrades} losses</div>
           </div>
-          <div className="stat-card">
-            <div className="stat-card-top">
-              <span className="stat-icon" aria-hidden="true">💰</span>
-              <span className="stat-label">Net PnL</span>
+          <div className="dt-kpi-item">
+            <span className="dt-kpi-icon" aria-hidden="true">💰</span>
+            <div>
+              <span className={`dt-kpi-value ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
+                {formatCurrency(totalPnl)}
+              </span>
+              <span className="dt-kpi-label">Net PnL</span>
             </div>
-            <div className={`stat-value ${totalPnl >= 0 ? 'color-success' : 'color-danger'}`}>
-              {formatCurrency(totalPnl)}
-            </div>
-            <div className="stat-sub">{totalPnl >= 0 ? 'Total profit' : 'Total loss'}</div>
           </div>
-        </div>
+        </section>
 
-        {/* Main grid */}
-        <div className="dash-grid">
-          {/* Recent journals */}
-          <div className="card dash-main-card">
-            <div className="card-head">
-              <h3 className="card-head__title">Recent Journals</h3>
-              <Link to="/analytics" className="btn btn-sm btn-outline">View Analytics</Link>
-            </div>
+        {/* Recent journals as cards */}
+        <section className="dt-journals" aria-labelledby="journals-title">
+          <div className="dt-section-head">
+            <h2 id="journals-title" className="dt-section-title">Recent Journals</h2>
+            <Link to="/analytics" className="btn btn-sm btn-outline">View Analytics</Link>
+          </div>
 
-            {loading ? (
-              <div className="loader">Loading...</div>
-            ) : journals.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-icon">📊</div>
-                <p>No journals yet. Start tracking your trades!</p>
-                <Link to="/journal/new" className="btn btn-primary">Create your first journal</Link>
-              </div>
-            ) : (
-              <div className="journal-table">
-                <div className="journal-table__head">
-                  <span>Symbol</span>
-                  <span>Pos</span>
-                  <span>Date</span>
-                  <span className="journal-table__right">PnL</span>
-                </div>
-                {journals.slice(0, 8).map((j) => (
-                  <Link
-                    key={j.id}
-                    to={`/journal/${j.id}`}
-                    className="journal-table__row"
-                  >
-                    <span className="journal-table__symbol">{j.symbol}</span>
-                    <span className={`journal-table__pos journal-table__pos--${(j.position || '').toLowerCase()}`}>
+          {loading ? (
+            <div className="loader">Loading...</div>
+          ) : journals.length === 0 ? (
+            <div className="empty-state dt-empty">
+              <div className="empty-icon">📊</div>
+              <p>No journals yet. Start tracking your trades!</p>
+              <Link to="/journal/new" className="btn btn-primary">Create your first journal</Link>
+            </div>
+          ) : (
+            <div className="dt-journal-list">
+              {journals.slice(0, 8).map((j) => (
+                <Link key={j.id} to={`/journal/${j.id}`} className="dt-journal-card">
+                  <div className="dt-journal-main">
+                    <div className="dt-journal-symbol">
+                      <span className="dt-journal-icon" aria-hidden="true">{j.position === 'LONG' ? '📈' : '📉'}</span>
+                      <span className="dt-journal-sym">{j.symbol}</span>
+                    </div>
+                    <span className={`dt-journal-pos dt-journal-pos--${(j.position || '').toLowerCase()}`}>
                       {j.position || '—'}
                     </span>
-                    <span className="journal-table__date">{formatDate(j.created_at)}</span>
-                    <span className={`journal-table__right ${j.pnl >= 0 ? 'positive' : 'negative'}`}>
-                      {j.pnl >= 0 ? '+' : ''}{Number(j.pnl || 0).toFixed(2)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Side panel: tier + upgrade */}
-          <div className="dash-side-panel">
-            <div className="sidebar-card">
-              <h3 className="section-title">Tier Progress</h3>
-              <div className="tier-progress-wrapper">
-                <div className="tier-progress-bar" style={{ width: `${progress}%` }} />
-                <div className="tier-progress-label">
-                  <span>{points} pts</span>
-                  <span>{points >= nextTierPoints ? 'Max Tier' : `${points - currentTierPoints}/${nextTierPoints - currentTierPoints}`}</span>
-                </div>
-              </div>
-              <p className="text-sm color-text-muted mt-2">
-                {points >= nextTierPoints
-                  ? `Anda di level ${currentTierName}.`
-                  : `Sisa ${Math.max(0, nextTierPoints - points)} poin ke ${nextTierName}.`}
-              </p>
+                    <time className="dt-journal-date">{formatDate(j.created_at)}</time>
+                  </div>
+                  <span className={`dt-journal-pnl ${Number(j.pnl) >= 0 ? 'positive' : 'negative'}`}>
+                    {Number(j.pnl) >= 0 ? '+' : ''}{Number(j.pnl || 0).toFixed(2)}
+                  </span>
+                </Link>
+              ))}
             </div>
+          )}
+        </section>
 
-            {!isActive && (
-              <div className="card--warning">
-                <h3 className="section-title">Upgrade Needed</h3>
-                <p className="text-sm color-text-muted">
-                  Unlock unlimited AI reviews & advanced analytics by upgrading.
-                </p>
-                <Link to="/subscription" className="btn btn-primary btn-sm mt-2">Upgrade Now</Link>
+        {/* Tier progress panel */}
+        <section className="dt-tier" aria-labelledby="tier-title">
+          <h2 id="tier-title" className="dt-section-title">Tier Progress</h2>
+          <div className="dt-tier-card">
+            <div className="dt-tier-top">
+              <div className="dt-tier-info">
+                <span className="dt-tier-name">{currentTierName}</span>
+                <span className="dt-tier-points">{points} pts</span>
               </div>
+              <div className="dt-tier-bar-wrap">
+                <div className="dt-tier-bar" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+            <p className="dt-tier-sub">
+              {points >= nextTierPoints
+                ? `Anda di level ${currentTierName}.`
+                : `Sisa ${Math.max(0, nextTierPoints - points)} poin ke ${nextTierName}.`}
+            </p>
+            {!isActive && (
+              <Link to="/subscription" className="btn btn-primary dt-upgrade-btn">
+                Upgrade to unlock AI reviews & analytics
+              </Link>
             )}
           </div>
-        </div>
+        </section>
       </main>
     </div>
   );
