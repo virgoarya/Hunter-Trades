@@ -5,6 +5,7 @@ frontend/dist/
 *.log
 coverage/
 data/
+!frontend/src/dashboard/data/demoTradingData.js
 uploads/
 frontend/tmp/
 frontend/scan-css.cjs
