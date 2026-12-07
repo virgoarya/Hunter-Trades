@@ -1,4 +1,3 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
@@ -16,8 +15,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import DeployPage from './pages/DeployPage';
 import Community from './pages/Community';
 import ShareView from './pages/ShareView';
-import BottomNav from './components/BottomNav';
 import TrialGate from './components/TrialGate';
+import AppShell from './components/layout/AppShell';
 import { api } from '@/utils/api';
 import Calculators from './pages/Calculators';
 import TradingPlans from './pages/TradingPlans';
@@ -25,14 +24,17 @@ import Charts from './pages/Charts';
 import Backtester from './pages/Backtester';
 import Workspace from './pages/Workspace';
 
-function Layout({ children }) {
+function AppShellLayout({ children }) {
   return (
-    <div style={{ paddingBottom: '70px' }}>
-      <TrialGate />
-      {children}
-      <BottomNav />
-    </div>
+    <AppShell>
+      <TrialGate>{children}</TrialGate>
+    </AppShell>
   );
+}
+
+// /workspace punya navigasi sendiri (.ws-shell), jadi hanya perlu TrialGate.
+function WorkspaceLayout({ children }) {
+  return <TrialGate>{children}</TrialGate>;
 }
 
 function ProtectedRoute({ children }) {
@@ -78,7 +80,9 @@ export default function App() {
         path="/workspace"
         element={
           <ProtectedRoute>
-            <Workspace />
+            <WorkspaceLayout>
+              <Workspace />
+            </WorkspaceLayout>
           </ProtectedRoute>
         }
       />
@@ -86,9 +90,9 @@ export default function App() {
         path="/dashboard"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <AnalyticsDashboard />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -96,9 +100,9 @@ export default function App() {
         path="/dashboard/classic"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Dashboard />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -106,9 +110,9 @@ export default function App() {
         path="/journal/new"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <JournalNew />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -116,9 +120,9 @@ export default function App() {
         path="/journal/:id"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <JournalDetail />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -126,9 +130,9 @@ export default function App() {
         path="/tier"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Tier />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -140,9 +144,9 @@ export default function App() {
         path="/community"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Community />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -150,9 +154,9 @@ export default function App() {
         path="/trading-plans"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <TradingPlans />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -160,9 +164,9 @@ export default function App() {
         path="/alerts"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Alerts />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -170,9 +174,9 @@ export default function App() {
         path="/subscription"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Subscription />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -180,9 +184,9 @@ export default function App() {
         path="/admin"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <AdminDashboard />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -190,9 +194,9 @@ export default function App() {
         path="/risk"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <RiskDashboard />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -200,9 +204,9 @@ export default function App() {
         path="/calculators"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Calculators />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -210,9 +214,9 @@ export default function App() {
         path="/charts"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Charts />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -220,9 +224,9 @@ export default function App() {
         path="/backtester"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <Backtester />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />
@@ -230,9 +234,9 @@ export default function App() {
         path="/admin/deploy"
         element={
           <ProtectedRoute>
-            <Layout>
+            <AppShellLayout>
               <DeployPage />
-            </Layout>
+            </AppShellLayout>
           </ProtectedRoute>
         }
       />

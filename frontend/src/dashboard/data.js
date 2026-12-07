@@ -1,16 +1,16 @@
 export const DEMO_SUMMARY = {
-  total_trades: 84,
-  winning_trades: 54,
-  losing_trades: 26,
-  breakeven_trades: 4,
-  total_pnl: 12480.5,
-  avg_pnl: 148.58,
-  best_trade: 1240,
-  worst_trade: -520,
-  win_rate: '64.29%',
-  avg_win: 412,
-  avg_loss: -219,
-  profit_factor: 2.45,
+  total_trades: 500,
+  winning_trades: 312,
+  losing_trades: 188,
+  breakeven_trades: 0,
+  total_pnl: 15904.89,
+  avg_pnl: 31.81,
+  best_trade: 203.81,
+  worst_trade: -193.76,
+  win_rate: '62.4%',
+  avg_win: 112.43,
+  avg_loss: -101.99,
+  profit_factor: 1.83,
 };
 
 export const DEMO_EQUITY = (() => {

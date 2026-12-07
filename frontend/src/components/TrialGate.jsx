@@ -4,7 +4,7 @@ import { api } from '@/utils/api';
 
 // Gate/notification after the 14-day trial: expired users pick one of the 3 packages;
 // users with <=3 days left get a dismissible banner.
-export default function TrialGate() {
+export default function TrialGate({ children }) {
   const [status, setStatus] = useState(null);
   const [dismissed, setDismissed] = useState(false);
   const [dismissedUpgrade, setDismissedUpgrade] = useState(false);
@@ -18,13 +18,17 @@ export default function TrialGate() {
   }, []);
 
   // Let the checkout page render through so users can actually pay.
-  if (!status || status.is_active || location.pathname === '/subscription') return null;
+  if (!status || status.is_active || location.pathname === '/subscription') {
+    return children;
+  }
 
   const trial = status.trial;
-  if (!trial) return null;
+  if (!trial) {
+    return children;
+  }
 
   if (trial.expired) {
-    if (dismissedUpgrade) return null;
+    if (dismissedUpgrade) return children;
     return (
       <div className="trial-banner trial-banner--upgrade" role="status">
         <span>
@@ -64,5 +68,5 @@ export default function TrialGate() {
     );
   }
 
-  return null;
+  return children;
 }

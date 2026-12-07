@@ -29,7 +29,8 @@ const leaderboardRouter = require('./routes/leaderboard');
 const { router: emailsRouter } = require('./routes/emails');
 const pushRouter = require('./routes/push');
 const tradingPlanRouter = require('./routes/tradingPlan');
-const alertsRouter = require('./routes/alerts');
+const boardsRouter = require('./routes/boards');
+
 const integrationsRouter = require('./routes/integrations');
 
 const app = express();
@@ -82,8 +83,8 @@ app.use('/api', leaderboardRouter);
 app.use('/api/emails', emailsRouter);
 app.use('/api/push', pushRouter);
 app.use('/api/trading-plans', tradingPlanRouter);
-app.use('/api/alerts', alertsRouter);
-app.use('/api/integrations', integrationsRouter);
+app.use('/api', boardsRouter);
+
 
 // Fallback for SPA routing in production / desktop mode
 app.get('*', (req, res, next) => {

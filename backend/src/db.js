@@ -325,6 +325,16 @@ async function ensureSchema() {
         UNIQUE(user_id, integration_id, external_id)
       );
       CREATE INDEX IF NOT EXISTS idx_imported_trades_user ON imported_trades (user_id, created_at);
+      CREATE TABLE IF NOT EXISTS user_boards (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name varchar(100) NOT NULL,
+        slug varchar(50) NOT NULL,
+        is_default boolean DEFAULT false,
+        layout_json jsonb NOT NULL DEFAULT '[]',
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
 
     `);
     } finally {

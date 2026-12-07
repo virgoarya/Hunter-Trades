@@ -3,14 +3,12 @@ import { DEFAULT_BOARD, getCatalogueItem } from '../config/widgetCatalogue';
 
 const KEY = 'ht_dashboard_boards_v1';
 
-function uid() { return `b_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
-
 function normalizeBoard(b, fallbackName) {
   const widgets = Array.isArray(b?.widgets) ? b.widgets.filter((w) => w && getCatalogueItem(w.id)).map((w) => ({
     id: w.id,
-    span: w.span === 2 ? 2 : 1,
+    span: [1, 2, 4, 6, 8, 12].includes(w.span) ? w.span : 1,
   })) : [];
-  return { id: b?.id || uid(), name: b?.name || fallbackName || 'Board', widgets };
+  return { id: b?.id || uid(), name: b?.name || fallbackName, widgets };
 }
 
 function loadState() {
@@ -77,11 +75,10 @@ export function useBoardManager() {
       return { ...b, widgets: arr };
     });
   }, [updateActive]);
-
   const toggleSpan = useCallback((widgetId) => {
     updateActive((b) => ({
       ...b,
-      widgets: b.widgets.map((w) => (w.id === widgetId ? { ...w, span: w.span === 2 ? 1 : 2 } : w)),
+      widgets: b.widgets.map((w) => (w.id === widgetId ? { ...w, span: w.span === 12 ? 6 : 12 } : w)),
     }));
   }, [updateActive]);
 
