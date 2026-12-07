@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const IconExpand = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
@@ -31,17 +31,29 @@ export default function WidgetFrame({
 }) {
   const [expanded, setExpanded] = useState(false);
 
+  const shellRef = useRef(null);
+
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setExpanded(false); };
+    document.addEventListener('keydown', onKey);
+    shellRef.current?.focus();
+    return () => document.removeEventListener('keydown', onKey);
+  }, [expanded]);
+
   const shell = (
     <div
       className={`db-card db-widget ${editing ? 'is-editing' : ''} ${expanded ? 'is-expanded' : ''} ${className}`}
       style={{ gridColumn: expanded ? '1 / -1' : undefined, minHeight }}
       data-span={expanded ? 12 : (span === 2 ? 8 : 4)}
+      ref={shellRef}
+      tabIndex={expanded ? -1 : undefined}
     >
       <div className="db-card-head">
         <div className="db-card-head-left">
           <div className="db-card-title-wrap">
             <div className="db-card-title-row">
-              <h3 className="db-card-title">{title}</h3>
+              <h2 className="db-card-title">{title}</h2>
               {isPro ? <span className="db-pro-badge sm">PRO</span> : null}
             </div>
             {subtitle ? <span className="db-card-subtitle">{subtitle}</span> : null}
@@ -51,13 +63,13 @@ export default function WidgetFrame({
           {action}
           {editing ? (
             <div className="db-edit-controls">
-              <button type="button" className="db-icon-btn" title="Move up" onClick={onMoveUp}><IconUp /></button>
-              <button type="button" className="db-icon-btn" title="Move down" onClick={onMoveDown}><IconDown /></button>
-              <button type="button" className="db-icon-btn db-span-btn" title="Toggle width" onClick={onToggleSpan}>{span === 2 ? '1/2' : 'Full'}</button>
-              <button type="button" className="db-icon-btn danger" title="Remove widget" onClick={onRemove}><IconClose /></button>
+              <button type="button" className="db-icon-btn" title="Move up" aria-label="Pindahkan widget ke atas" onClick={onMoveUp}><IconUp /></button>
+              <button type="button" className="db-icon-btn" title="Move down" aria-label="Pindahkan widget ke bawah" onClick={onMoveDown}><IconDown /></button>
+              <button type="button" className="db-icon-btn db-span-btn" title="Toggle width" aria-label="Ubah lebar widget" onClick={onToggleSpan}>{span === 2 ? '1/2' : 'Full'}</button>
+              <button type="button" className="db-icon-btn danger" title="Remove widget" aria-label="Hapus widget" onClick={onRemove}><IconClose /></button>
             </div>
           ) : (
-            <button type="button" className="db-icon-btn" title={expanded ? 'Close' : 'Fullscreen'} onClick={() => setExpanded((v) => !v)}>
+            <button type="button" className="db-icon-btn" title={expanded ? 'Close' : 'Fullscreen'} aria-label={expanded ? 'Tutup tampilan penuh' : 'Perbesar widget'} onClick={() => setExpanded((v) => !v)}>
               {expanded ? <IconClose /> : <IconExpand />}
             </button>
           )}
@@ -71,7 +83,7 @@ export default function WidgetFrame({
 
   if (expanded) {
     return (
-      <div className="db-expand-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setExpanded(false); }}>
+      <div className="db-expand-overlay" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => { if (e.target === e.currentTarget) setExpanded(false); }}>
         <div className="db-expand-shell">{shell}</div>
       </div>
     );
