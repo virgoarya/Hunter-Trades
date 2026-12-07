@@ -31,12 +31,11 @@ const WIDGET_MAP = {
 const PRO_IDS = new Set(['radar-score', 'session-perf', 'hourly-heatmap', 'drawdown-curve', 'r-multiple', 'ai-edge']);
 
 function DashboardContent() {
-  const { metrics: baseMetrics, journals, accounts, loading, error } = useDashboardData();
+  const { metrics: baseMetrics, journals, accounts, loading, error, isDemo } = useDashboardData();
   const { isPro, plan, openUpgrade } = usePlan();
   const [editing, setEditing] = useState(false);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [range, setRange] = useState('30D');
-  const [unit, setUnit] = useState('usd');
   const [session, setSession] = useState('');
   const [accountId, setAccountId] = useState('all');
   const [filters, setFilters] = useState({ symbol: 'all', side: 'all', tags: 'all' });
@@ -116,11 +115,10 @@ function DashboardContent() {
         accounts={accounts}
         selectedAccountId={accountId}
         onAccountChange={setAccountId}
-        showDemo={!hasData && !loading}
+        isDemo={isDemo}
+        showDemo={isDemo}
         range={range}
         onRangeChange={setRange}
-        unit={unit}
-        onUnitChange={setUnit}
         session={session}
         onSessionChange={setSession}
         onEdit={() => setEditing((v) => !v)}
