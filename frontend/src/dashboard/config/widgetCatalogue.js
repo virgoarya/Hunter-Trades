@@ -1,11 +1,11 @@
 export const WIDGET_CATALOGUE = [
   // FREE
-  { id: 'trade-count', title: 'Jumlah Perdagangan', description: 'Frekuensi trade harian dalam bentuk histogram.', tier: 'free', category: 'Performa', defaultSpan: 1 },
-  { id: 'win-streak', title: 'Rentetan Kemenangan', description: 'Streak menang/kalah terbaik dan terburuk.', tier: 'free', category: 'Performa', defaultSpan: 1 },
-  { id: 'balance-curve', title: 'Kurva Saldo', description: 'Pertumbuhan saldo akun dari waktu ke waktu.', tier: 'free', category: 'Performa', defaultSpan: 2 },
-  { id: 'profit-curve', title: 'Kurva Keuntungan', description: 'Akumulasi profit bersih kumulatif.', tier: 'free', category: 'Performa', defaultSpan: 2 },
-  { id: 'symbol-dist', title: 'Distribusi Simbol', description: 'Donut chart distribusi simbol yang diperdagangkan.', tier: 'free', category: 'Simbol & Instrumen', defaultSpan: 1 },
-  { id: 'long-short', title: 'Long vs Short Ratio', description: 'Perbandingan winrate long dan short.', tier: 'free', category: 'Performa', defaultSpan: 1 },
+  { id: 'trade-count', title: 'Jumlah Perdagangan', description: 'Frekuensi trade harian dalam bentuk histogram.', tier: 'free', category: 'Performa', defaultSpan: 6 },
+  { id: 'win-streak', title: 'Rentetan Kemenangan', description: 'Streak menang/kalah terbaik dan terburuk.', tier: 'free', category: 'Performa', defaultSpan: 4 },
+  { id: 'balance-curve', title: 'Kurva Saldo', description: 'Pertumbuhan saldo akun dari waktu ke waktu.', tier: 'free', category: 'Performa', defaultSpan: 8 },
+  { id: 'profit-curve', title: 'Kurva Keuntungan', description: 'Akumulasi profit bersih kumulatif.', tier: 'free', category: 'Performa', defaultSpan: 4 },
+  { id: 'symbol-dist', title: 'Distribusi Simbol', description: 'Donut chart distribusi simbol yang diperdagangkan.', tier: 'free', category: 'Simbol & Instrumen', defaultSpan: 4 },
+  { id: 'long-short', title: 'Long vs Short Ratio', description: 'Perbandingan winrate long dan short.', tier: 'free', category: 'Performa', defaultSpan: 4 },
 
   // PRO
   { id: 'radar-score', title: 'Performance Radar Score', description: 'Skor 6-axis: Win%, PF, Consistency, Recovery, Drawdown, Expectancy.', tier: 'pro', category: 'Performa', defaultSpan: 1 },
@@ -22,11 +22,12 @@ export const DEFAULT_BOARD = {
   id: 'metrics-default',
   name: 'Metrics',
   widgets: [
-    { id: 'trade-count', span: 1 },
-    { id: 'win-streak', span: 1 },
-    { id: 'balance-curve', span: 2 },
-    { id: 'symbol-dist', span: 1 },
-    { id: 'profit-curve', span: 1 },
+    { id: 'balance-curve', span: 8 },
+    { id: 'profit-curve', span: 4 },
+    { id: 'symbol-dist', span: 4 },
+    { id: 'win-streak', span: 4 },
+    { id: 'long-short', span: 4 },
+    { id: 'trade-count', span: 6 },
   ],
 };
 

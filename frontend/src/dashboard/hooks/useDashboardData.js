@@ -1,43 +1,41 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/utils/api';
 import { selectDashboard, DEMO_SUMMARY, buildAccountsFromJournals } from '../data';
+import { buildDemoTrades, DEMO_ACCOUNTS, demoExtras } from '../data/demoTradingData';
+
+function demoState() {
+  const rows = buildDemoTrades();
+  const { metrics } = selectDashboard(rows, { overviewSummary: DEMO_SUMMARY });
+  return { journals: rows, accounts: DEMO_ACCOUNTS, metrics: { ...metrics, ...demoExtras(rows) }, isDemo: true };
+}
 
 export default function useDashboardData() {
-  const [metrics, setMetrics] = useState(() => selectDashboard([], { overviewSummary: DEMO_SUMMARY }).metrics);
-  const [journals, setJournals] = useState([]);
-  const [accounts, setAccounts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [state, setState] = useState(() => ({ ...demoState(), loading: true, error: null }));
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      setLoading(true);
       try {
         const [ovRes, journalsRes] = await Promise.all([
           api.get('/analytics/overview').catch(() => ({ summary: null })),
           api.get('/journals').catch(() => []),
         ]);
         if (cancelled) return;
-        const overview = ovRes?.summary || null;
-        const journalRows = Array.isArray(journalsRes) ? journalsRes : (Array.isArray(journalsRes?.journals) ? journalsRes.journals : []);
-        const { metrics: m } = selectDashboard(journalRows, { overviewSummary: overview });
-        setJournals(journalRows);
-        setAccounts(buildAccountsFromJournals(journalRows));
-        setMetrics(m);
-        setError(null);
+        const rows = Array.isArray(journalsRes) ? journalsRes : (Array.isArray(journalsRes?.journals) ? journalsRes.journals : []);
+        if (rows.length === 0) {
+          // No real broker data yet: keep the demo workspace fully populated.
+          setState({ ...demoState(), loading: false, error: null });
+          return;
+        }
+        const { metrics } = selectDashboard(rows, { overviewSummary: ovRes?.summary || DEMO_SUMMARY });
+        setState({ journals: rows, accounts: buildAccountsFromJournals(rows), metrics, isDemo: false, loading: false, error: null });
       } catch (e) {
-        if (cancelled) return;
-        setError(e);
-        const { metrics: m } = selectDashboard([], { overviewSummary: DEMO_SUMMARY });
-        setMetrics(m);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setState({ ...demoState(), loading: false, error: e });
       }
     };
     load();
     return () => { cancelled = true; };
   }, []);
 
-  return { metrics, journals, accounts, loading, error };
+  return state;
 }

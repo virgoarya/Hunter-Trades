@@ -33,14 +33,15 @@ export default function MetricsSummaryRail({ metrics, loading }) {
   const losses = Number(m.losses) || 0;
   const total = Number(m.totalTrades) || 0;
   const winRate = Number(m.winRate) || 0;
-  const beRate = 100 - winRate; // simplification: breakeven needed from current loss rate
-  const bePoints = Math.max(0, winRate - (losses / Math.max(1, wins + losses)) * 100);
-  const pf = Number(m.profitFactor) || 0;
   const avgWin = Number(m.avgWin) || 0;
   const avgLoss = Math.abs(Number(m.avgLoss) || 0);
+  // Breakeven win rate = avgLoss / (avgWin + avgLoss).  Marker = that threshold, fill = actual win rate.
+  const beRate = (avgWin + avgLoss) > 0 ? (avgLoss / (avgWin + avgLoss)) * 100 : 50;
+  const bePoints = Math.max(0, winRate - beRate);
+  const pf = Number(m.profitFactor) || 0;
   const expectancy = total ? net / total : 0;
   const gross = (Number(m.grossProfit) || 0) + (Number(m.grossLossAbs) || 0);
-  const ret = gross > 0 ? (net / gross) * 100 : (total ? (net / Math.max(1, Math.abs(net))) * 0 : 0);
+  const ret = gross > 0 ? (net / gross) * 100 : 0;
 
   // drawdown approximations from equity curve values passed through metrics if present
   const maxDD = Number(m.maxDrawdown) || 0;
@@ -59,7 +60,7 @@ export default function MetricsSummaryRail({ metrics, loading }) {
 
           <div className="db-sum-primary">
             <div className="db-sum-primary-label">Net P&L</div>
-            <div className={`db-sum-primary-value ${net > 0 ? 'is-pos' : net < 0 ? 'is-neg' : ''}`}>
+            <div className={`db-sum-primary-value ${net > 0 ? 'is-blue' : net < 0 ? 'is-neg' : ''}`}>
               {net > 0 ? '+' : ''}{money(net)}
             </div>
           </div>

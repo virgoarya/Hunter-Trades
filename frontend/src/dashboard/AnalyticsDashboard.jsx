@@ -143,8 +143,6 @@ function DashboardContent() {
       )}
 
       <div className="db-layout">
-        <MetricsSummaryRail metrics={base} loading={loading} />
-
         <main className="db-board">
           {board.activeBoard.widgets.length === 0 ? (
             <div className="db-empty-widgets">
@@ -158,6 +156,8 @@ function DashboardContent() {
           )}
           <button type="button" className="db-add-widget" onClick={() => setCatalogueOpen(true)}>+ Tambah Widget dari Katalog</button>
         </main>
+
+        <MetricsSummaryRail metrics={base} loading={loading} />
       </div>
 
       <WidgetCatalogueModal open={catalogueOpen} onClose={() => setCatalogueOpen(false)} isPro={isPro} installedIds={board.activeBoard.widgets.map((w) => w.id)} onAdd={(id) => { board.addWidget(id); }} />

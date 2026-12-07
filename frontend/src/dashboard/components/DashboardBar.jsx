@@ -12,7 +12,7 @@ const SESSIONS = ['Semua Sesi', 'Asia', 'London', 'New York', 'Tokyo'];
 
 export default function DashboardBar({
   accounts, selectedAccountId, onAccountChange,
-  range, onRangeChange, unit, onUnitChange, session, onSessionChange,
+  range, onRangeChange, session, onSessionChange,
   onEdit, onCatalogue,
   symbols, filters, onFiltersChange,
   isPro, onUpgrade, showDemo,
@@ -117,12 +117,6 @@ export default function DashboardBar({
             )}
           </div>
 
-          <select className="db-bar-unit" aria-label="Satuan tampilan" value={unit} onChange={(e) => onUnitChange(e.target.value)}>
-            <option value="usd">USD</option>
-            <option value="percent">%</option>
-            <option value="r">R</option>
-          </select>
-
           <div className="db-bar-filter">
             <button type="button" className="db-bar-filter-trigger" aria-haspopup="true" aria-expanded={menu === 'filter'} aria-controls="db-pop-filter" onClick={() => toggle('filter')}>
               <span>Filter</span>
@@ -154,6 +148,13 @@ export default function DashboardBar({
           </button>
         </div>
       </div>
+      {showDemo ? (
+        <div className="db-bar-demo" role="status">
+          <span className="db-bar-demo-dot" aria-hidden="true" />
+          <span><strong>Mode Demo</strong> — menampilkan data contoh 500 transaksi.</span>
+          <span className="db-bar-demo-hint">Lengkapi koneksi broker untuk memakai data nyata.</span>
+        </div>
+      ) : null}
     </div>
   );
 }
