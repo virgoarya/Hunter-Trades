@@ -18,6 +18,8 @@ export default function WidgetCatalogueModal({ open, onClose, isPro, onAdd, inst
   }), [query, category, tier]);
 
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -29,7 +31,7 @@ export default function WidgetCatalogueModal({ open, onClose, isPro, onAdd, inst
     const search = node?.querySelector('.db-catalogue-search');
     (search || node)?.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); return; }
       if (e.key !== 'Tab') return;
       const items = focusables();
       if (!items.length) return;
@@ -43,7 +45,7 @@ export default function WidgetCatalogueModal({ open, onClose, isPro, onAdd, inst
       document.removeEventListener('keydown', onKey);
       if (prev && prev.focus) prev.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

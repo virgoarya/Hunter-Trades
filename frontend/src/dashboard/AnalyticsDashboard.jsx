@@ -11,6 +11,7 @@ import { getCatalogueItem } from './config/widgetCatalogue';
 import { selectDashboard } from './data';
 import * as BoardWidgets from './widgets/BoardWidgets';
 import * as ProWidgets from './widgets/ProWidgets';
+import './dashboard.css';
 
 const WIDGET_MAP = {
   'trade-count': BoardWidgets.TradeCountWidget,

@@ -26,10 +26,10 @@ export default function DashboardBar({
     const onKey = (e) => { if (e.key === 'Escape') setMenu(null); };
     const onClick = (e) => { if (barRef.current && !barRef.current.contains(e.target)) setMenu(null); };
     document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
+    document.addEventListener('pointerdown', onClick);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('pointerdown', onClick);
     };
   }, [menu]);
 
@@ -145,7 +145,6 @@ export default function DashboardBar({
                     <option value="short">Short</option>
                   </select>
                 </label>
-                <button type="button" className="db-btn-primary db-btn-block" onClick={() => { setMenu(null); }}>Terapkan</button>
               </div>
             )}
           </div>

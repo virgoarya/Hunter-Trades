@@ -32,13 +32,34 @@ export default function WidgetFrame({
   const [expanded, setExpanded] = useState(false);
 
   const shellRef = useRef(null);
+  const expandBtnRef = useRef(null);
 
   useEffect(() => {
     if (!expanded) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setExpanded(false); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setExpanded(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(shellRef.current?.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') || []).filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === shellRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
     shellRef.current?.focus();
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      expandBtnRef.current?.focus();
+    };
   }, [expanded]);
 
   const shell = (
@@ -69,7 +90,7 @@ export default function WidgetFrame({
               <button type="button" className="db-icon-btn danger" title="Remove widget" aria-label="Hapus widget" onClick={onRemove}><IconClose /></button>
             </div>
           ) : (
-            <button type="button" className="db-icon-btn" title={expanded ? 'Close' : 'Fullscreen'} aria-label={expanded ? 'Tutup tampilan penuh' : 'Perbesar widget'} onClick={() => setExpanded((v) => !v)}>
+            <button type="button" className="db-icon-btn" ref={expandBtnRef} title={expanded ? 'Close' : 'Fullscreen'} aria-label={expanded ? 'Tutup tampilan penuh' : 'Perbesar widget'} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
               {expanded ? <IconClose /> : <IconExpand />}
             </button>
           )}
