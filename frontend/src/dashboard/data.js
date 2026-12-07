@@ -483,8 +483,10 @@ export function buildAccountsFromJournals(journals) {
   return Array.from(map.values());
 }
 
+// Coarse 6-hour session buckets evaluated in UTC so classification does not depend on the
+// viewer's timezone. Previously used getHours(), which was local (e.g. "New York" for 11:00Z on UTC+7).
 export function sessionFor(dt) {
-  const h = new Date(dt).getHours();
+  const h = new Date(dt).getUTCHours();
   if (h >= 6 && h < 12) return 'Asia';
   if (h >= 12 && h < 18) return 'London';
   if (h >= 18 && h < 24) return 'New York';

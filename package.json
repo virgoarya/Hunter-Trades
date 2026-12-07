@@ -7,7 +7,7 @@
     "dev:backend": "node --watch backend/src/server.js",
     "dev:frontend": "npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
-    "test": "node --test test/api.test.js test/alerts.test.js test/calculators.test.js",
+    "test": "node --test test/api.test.js test/alerts.test.js test/calculators.test.js test/sessions.test.js",
     "healthcheck": "node -e \"fetch('http://localhost:3000/api/health').then(r=>r.json()).then(console.log)\""
   },
   "dependencies": {
