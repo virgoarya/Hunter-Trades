@@ -8,7 +8,7 @@ import WidgetCatalogueModal from './components/WidgetCatalogueModal';
 import { useBoardManager } from './hooks/useBoardManager';
 import useDashboardData from './hooks/useDashboardData';
 import { getCatalogueItem } from './config/widgetCatalogue';
-import { computeDrawdownStats, computeExecutionStats } from './data';
+import { selectDashboard } from './data';
 import * as BoardWidgets from './widgets/BoardWidgets';
 import * as ProWidgets from './widgets/ProWidgets';
 
@@ -42,55 +42,15 @@ function DashboardContent() {
 
   const days = useMemo(() => (range === 'ALL' ? Infinity : Number(range.replace('D', '')) || 30), [range]);
   const hasData = Array.isArray(journals) && journals.length > 0;
-  const filtered = useMemo(() => {
-    const src = Array.isArray(journals) ? journals : [];
-    const cutoff = days === Infinity ? null : Date.now() - days * 86400000;
-    return src.filter((j) => {
-      const jid = j.account_id ?? j.accountId ?? j.account?.id;
-      if (accountId !== 'all' && jid != null && String(jid) !== String(accountId)) return false;
-      if (accountId !== 'all' && jid == null) {
-        // fallback: no account_id on row; keep visible rather than hiding everything
-      }
-      const t = new Date(j.exit_time || j.entry_time || j.created_at).getTime();
-      if (cutoff !== null && (Number.isNaN(t) || t < cutoff)) return false;
-      const side = String(j.position || '').toUpperCase();
-      if (filters.side === 'long' && side !== 'LONG' && side !== 'BUY') return false;
-      if (filters.side === 'short' && side !== 'SHORT' && side !== 'SELL') return false;
-      if (filters.symbol !== 'all' && String(j.symbol || '').toUpperCase() !== filters.symbol.toUpperCase()) return false;
-      return true;
-    });
-  }, [journals, days, accountId, filters]);
+  const { filtered, metrics } = useMemo(
+    () => selectDashboard(journals, { days, accountId, session, filters }),
+    [journals, days, accountId, session, filters],
+  );
 
-
-  const base = useMemo(() => {
-    if (!hasData) return baseMetrics;
-    const dd = computeDrawdownStats(filtered);
-    const exec = computeExecutionStats(filtered);
-    const pnlList = filtered.map((j) => Number(j.pnl) || 0);
-    const net = pnlList.reduce((a, b) => a + b, 0);
-    const wins = pnlList.filter((v) => v > 0).length;
-    const losses = pnlList.filter((v) => v < 0).length;
-    const breakeven = pnlList.filter((v) => v === 0).length;
-    const grossProfit = pnlList.filter((v) => v > 0).reduce((a, b) => a + b, 0);
-    const grossLoss = pnlList.filter((v) => v < 0).reduce((a, b) => a + Math.abs(b), 0);
-    return {
-      ...baseMetrics,
-      ...dd,
-      ...exec,
-      netPnl: net,
-      totalTrades: filtered.length,
-      wins,
-      losses,
-      breakeven,
-      winRate: filtered.length ? (wins / filtered.length) * 100 : 0,
-      grossProfit,
-      grossLossAbs: grossLoss,
-      profitFactor: grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 9.99 : 0,
-      avgWin: wins > 0 ? grossProfit / wins : 0,
-      avgLoss: losses > 0 ? grossLoss / losses : 0,
-      avgWinLossRatio: grossLoss > 0 ? (grossProfit / wins) / (grossLoss / losses) : 0,
-    };
-  }, [filtered, hasData, baseMetrics]);
+  const base = useMemo(
+    () => (hasData ? { ...baseMetrics, ...metrics, hasData: true } : baseMetrics),
+    [hasData, baseMetrics, metrics],
+  );
 
 
   const symbolOptions = useMemo(() => {

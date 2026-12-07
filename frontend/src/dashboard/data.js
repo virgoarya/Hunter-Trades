@@ -107,11 +107,15 @@ export function computeMetrics(journals, overviewSummary) {
   // When there are no journal rows, fall back to the overview aggregates (authoritative).
   const noRows = rows.length === 0;
   const rawAvgWin = noRows && hasOv ? num(ov.avg_win) : (wins.length ? grossProfit / wins.length : 0);
-  const rawAvgLoss = noRows && hasOv ? num(ov.avg_loss) : (losses.length ? (losses.reduce((s, j) => s + num(j.pnl), 0) / losses.length) : 0);
+  const rawAvgLoss = noRows && hasOv ? Math.abs(num(ov.avg_loss)) : (losses.length ? Math.abs(losses.reduce((s, j) => s + num(j.pnl), 0) / losses.length) : 0);
   const grossProfitDerived = noRows && hasOv ? rawAvgWin * wins.length : grossProfit;
   const grossLossAbsDerived = noRows && hasOv ? Math.abs(rawAvgLoss * losses.length) : grossLossAbs;
-  const pf = grossLossAbsDerived > 0 ? grossProfitDerived / grossLossAbsDerived : (hasOv && ov.profit_factor !== undefined ? num(ov.profit_factor) : 0);
-  const ratio = Math.abs(rawAvgLoss) > 0 ? rawAvgWin / Math.abs(rawAvgLoss) : (rawAvgWin > 0 ? 99 : 0);
+  const pf = grossLossAbsDerived > 0
+    ? grossProfitDerived / grossLossAbsDerived
+    : (noRows && hasOv ? num(ov.profit_factor) : (grossProfitDerived > 0 ? 9.99 : 0));
+  const ratio = Math.abs(rawAvgLoss) > 0
+    ? rawAvgWin / Math.abs(rawAvgLoss)
+    : (noRows && hasOv ? (rawAvgWin > 0 ? 99 : 0) : 0);
 
   const oTotal = hasOv ? num(ov.total_trades) : total;
   const oWins = hasOv ? num(ov.winning_trades) : wins.length;
@@ -131,7 +135,7 @@ export function computeMetrics(journals, overviewSummary) {
     winRate: oWinRate,
     grossProfit: grossProfitDerived,
     grossLossAbs: grossLossAbsDerived,
-    profitFactor: pf || (hasOv && oLosses === 0 && oWins > 0 ? 99 : 0),
+    profitFactor: pf,
     avgWin: rawAvgWin,
     avgLoss: rawAvgLoss,
     avgWinLossRatio: ratio,
@@ -477,4 +481,45 @@ export function buildAccountsFromJournals(journals) {
     if (!map.has(key)) map.set(key, { id: key, account_id: id, name: j.account_name ?? j.accountName ?? `Akun ${key}` });
   });
   return Array.from(map.values());
+}
+
+export function sessionFor(dt) {
+  const h = new Date(dt).getHours();
+  if (h >= 6 && h < 12) return 'Asia';
+  if (h >= 12 && h < 18) return 'London';
+  if (h >= 18 && h < 24) return 'New York';
+  return 'Tokyo';
+}
+
+export function filterJournals(journals, { days = Infinity, accountId = 'all', session = '', filters = {} } = {}) {
+  const src = Array.isArray(journals) ? journals : [];
+  const cutoff = days === Infinity ? null : Date.now() - days * 86400000;
+  const sideFilter = String(filters.side || 'all').toLowerCase();
+  const symFilter = String(filters.symbol || '').toUpperCase();
+  return src.filter((j) => {
+    const jid = j.account_id ?? j.accountId ?? j.account?.id;
+    if (accountId !== 'all') {
+      // Rows without an account can never belong to a specific account.
+      if (jid == null || String(jid) !== String(accountId)) return false;
+    }
+    const t = new Date(j.exit_time || j.entry_time || j.created_at).getTime();
+    if (cutoff !== null && (Number.isNaN(t) || t < cutoff)) return false;
+    if (session && session !== 'Semua Sesi') {
+      if (sessionFor(j.exit_time || j.entry_time || j.created_at) !== session) return false;
+    }
+    const side = String(j.position || '').toUpperCase();
+    if (sideFilter === 'long' && side !== 'LONG' && side !== 'BUY') return false;
+    if (sideFilter === 'short' && side !== 'SHORT' && side !== 'SELL') return false;
+    if (symFilter && symFilter !== 'ALL' && String(j.symbol || '').toUpperCase() !== symFilter) return false;
+    return true;
+  });
+}
+
+export function selectDashboard(journals, opts = {}) {
+  const { days = Infinity, accountId = 'all', session = '', filters = {}, overviewSummary } = opts;
+  const filtered = filterJournals(journals, { days, accountId, session, filters });
+  const dd = computeDrawdownStats(filtered);
+  const exec = computeExecutionStats(filtered);
+  const metrics = computeMetrics(filtered, overviewSummary);
+  return { filtered, metrics: { ...metrics, ...dd, ...exec } };
 }

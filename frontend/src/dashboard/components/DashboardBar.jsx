@@ -8,7 +8,7 @@ const RANGES = [
   { id: 'ALL', label: 'Semua' },
 ];
 
-const SESSIONS = ['Semua Sesi', 'Asia', 'London', 'New York'];
+const SESSIONS = ['Semua Sesi', 'Asia', 'London', 'New York', 'Tokyo'];
 
 export default function DashboardBar({
   accounts, selectedAccountId, onAccountChange,
