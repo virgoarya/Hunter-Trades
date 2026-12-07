@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
 import Dashboard from './pages/Dashboard';
+import AnalyticsDashboard from './dashboard/AnalyticsDashboard';
 import JournalNew from './pages/JournalNew';
 import JournalDetail from './pages/JournalDetail';
 import Analytics from './pages/Analytics';
@@ -83,6 +84,16 @@ export default function App() {
       />
       <Route
         path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <AnalyticsDashboard />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard/classic"
         element={
           <ProtectedRoute>
             <Layout>

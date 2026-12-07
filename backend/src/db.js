@@ -656,6 +656,8 @@ class Db {
       account_balance_at_trade: num(row.account_balance_at_trade),
       projected_pnl: num(row.projected_pnl),
       breach_detected: row.breach_detected,
+      account_id: row.account_id || null,
+      account_name: row.account_name || null,
       created_at: row.created_at,
       updated_at: row.updated_at,
     };
