@@ -119,19 +119,19 @@ export default function LandingPage() {
     <div className="landing-page">
       <a className="skip-link" href="#main">Lewati ke konten</a>
 
-      <nav className="ln" aria-label="Navigasi utama">
-        <div className="container ln__inner">
-          <a className="ln__brand" href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            <span className="ln__mark" aria-hidden="true">HT</span>
-            <span className="ln__name">HunterTrades</span>
+      <nav className="landing-nav" aria-label="Navigasi utama">
+        <div className="container landing-nav__inner">
+          <a className="landing-nav__brand" href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+            <span className="landing-nav__mark" aria-hidden="true">HT</span>
+            <span className="landing-nav__name">HunterTrades</span>
           </a>
-          <div className="ln__links">
-            <a href="#fitur">Fitur</a>
-            <a href="#cara">Cara Kerja</a>
-            <a href="#penawaran">Penawaran</a>
-            <button type="button" onClick={() => navigate('/tier-guide')}>Tier</button>
+          <div className="landing-nav__links" style={{ display: 'flex', gap: 'var(--space-4)' }}>
+            <a href="#fitur" style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>Fitur</a>
+            <a href="#cara" style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>Cara Kerja</a>
+            <a href="#penawaran" style={{ color: 'var(--color-text-muted)', textDecoration: 'none', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)' }}>Penawaran</a>
+            <button type="button" onClick={() => navigate('/tier-guide')} style={{ background: 'none', border: 'none', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', cursor: 'pointer', fontFamily: 'inherit' }}>Tier</button>
           </div>
-          <div className="ln__cta">
+          <div className="landing-nav__actions">
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate('/login')}>Masuk</button>
             <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate('/login')}>
               Mulai Gratis
@@ -473,7 +473,7 @@ export default function LandingPage() {
       <footer className="lf">
         <div className="container lf__inner">
           <div className="lf__brand">
-            <span className="ln__mark" aria-hidden="true">HT</span>
+            <span className="lf-mark" aria-hidden="true">HT</span>
             <span>HunterTrades</span>
           </div>
           <div className="lf__links">

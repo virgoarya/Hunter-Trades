@@ -1,7 +1,7 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
-import Dashboard from './pages/Dashboard';
 import AnalyticsDashboard from './dashboard/AnalyticsDashboard';
 import JournalNew from './pages/JournalNew';
 import JournalDetail from './pages/JournalDetail';
@@ -32,7 +32,6 @@ function AppShellLayout({ children }) {
   );
 }
 
-// /workspace punya navigasi sendiri (.ws-shell), jadi hanya perlu TrialGate.
 function WorkspaceLayout({ children }) {
   return <TrialGate>{children}</TrialGate>;
 }
@@ -92,16 +91,6 @@ export default function App() {
           <ProtectedRoute>
             <AppShellLayout>
               <AnalyticsDashboard />
-            </AppShellLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard/classic"
-        element={
-          <ProtectedRoute>
-            <AppShellLayout>
-              <Dashboard />
             </AppShellLayout>
           </ProtectedRoute>
         }
@@ -244,6 +233,8 @@ export default function App() {
         path="/share/:token"
         element={<ShareView />}
       />
+      {/* Fallback legacy route */}
+      <Route path="/dashboard/classic" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

@@ -86,6 +86,11 @@ const num = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+export function dateKey(v) {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+}
+
 export function parseWinRate(v) {
   if (typeof v === 'string') return parseFloat(v.replace('%', '')) || 0;
   return num(v);
@@ -106,10 +111,14 @@ export function computeMetrics(journals, overviewSummary) {
 
   // When there are no journal rows, fall back to the overview aggregates (authoritative).
   const noRows = rows.length === 0;
+  const oTotal = hasOv ? num(ov.total_trades) : total;
+  const oWins = hasOv ? num(ov.winning_trades) : wins.length;
+  const oLosses = hasOv ? num(ov.losing_trades) : losses.length;
   const rawAvgWin = noRows && hasOv ? num(ov.avg_win) : (wins.length ? grossProfit / wins.length : 0);
   const rawAvgLoss = noRows && hasOv ? Math.abs(num(ov.avg_loss)) : (losses.length ? Math.abs(losses.reduce((s, j) => s + num(j.pnl), 0) / losses.length) : 0);
-  const grossProfitDerived = noRows && hasOv ? rawAvgWin * wins.length : grossProfit;
-  const grossLossAbsDerived = noRows && hasOv ? Math.abs(rawAvgLoss * losses.length) : grossLossAbs;
+  // Derive gross P&L from overview win/loss counts when no rows exist (e.g. demo mode with aggregate metrics only)
+  const grossProfitDerived = noRows && hasOv ? rawAvgWin * oWins : grossProfit;
+  const grossLossAbsDerived = noRows && hasOv ? Math.abs(rawAvgLoss * oLosses) : grossLossAbs;
   const pf = grossLossAbsDerived > 0
     ? grossProfitDerived / grossLossAbsDerived
     : (noRows && hasOv ? num(ov.profit_factor) : (grossProfitDerived > 0 ? 9.99 : 0));
@@ -117,9 +126,6 @@ export function computeMetrics(journals, overviewSummary) {
     ? rawAvgWin / Math.abs(rawAvgLoss)
     : (noRows && hasOv ? (rawAvgWin > 0 ? 99 : 0) : 0);
 
-  const oTotal = hasOv ? num(ov.total_trades) : total;
-  const oWins = hasOv ? num(ov.winning_trades) : wins.length;
-  const oLosses = hasOv ? num(ov.losing_trades) : losses.length;
   const oBE = Math.max(0, oTotal - oWins - oLosses);
   const oPnl = hasOv ? num(ov.total_pnl) : totalPnl;
   const oWinRate = hasOv ? parseWinRate(ov.win_rate) : (total > 0 ? (wins.length / total) * 100 : 0);

@@ -10,7 +10,9 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD || 'huntertrades_password',
   max: 20,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: 10000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
   options: '-c client_encoding=UTF8',
   ssl: false,
 });
@@ -340,7 +342,11 @@ async function ensureSchema() {
     } finally {
       client.release();
     }
-  })();
+  })().catch((err) => {
+    // Allow retry on next call after a transient boot/connect failure.
+    schemaPromise = null;
+    throw err;
+  });
   return schemaPromise;
 }
 

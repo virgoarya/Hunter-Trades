@@ -45,8 +45,8 @@ export function TradeCountWidget({ journals, loading }) {
         {data.every((d) => d.count === 0) ? <Empty /> : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
-              <CartesianGrid horizontal={false} stroke="#1B2434" />
-              <XAxis dataKey="label" {...AXIS} interval="preserveEnd" minTickGap={24} />
+              <CartesianGrid horizontal={false} stroke="#1B2434" vertical={false} />
+              <XAxis dataKey="label" minTickGap={35} tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis allowDuplicatesCategory width={24} {...AXIS} tick={false} />
               <Tooltip
                 contentStyle={{ background: NAVY, border: '1px solid #243049', borderRadius: 8, color: '#E6E9EF', fontSize: 12 }}
@@ -63,19 +63,31 @@ export function TradeCountWidget({ journals, loading }) {
 
 // 2. win streak
 export function WinStreakWidget({ journals, loading }) {
-  const rows = journals || [];
-  const ordered = rows.filter((j) => j && (j.exit_time || j.entry_time))
+  const rows = (Array.isArray(journals) ? journals : []).filter((j) => j && (j.exit_time || j.entry_time))
     .slice()
     .sort((a, b) => new Date(a.exit_time || a.entry_time) - new Date(b.exit_time || b.entry_time));
   let curW = 0, curL = 0, bestW = 0, bestL = 0;
-  const all = [];
-  for (const j of ordered) {
-    const p = Number(j.pnl) || 0;
-    if (p > 0) { curW++; curL = 0; bestW = Math.max(bestW, curW); all.push({ v: 1, label: 'W' }); }
-    else if (p < 0) { curL++; curW = 0; bestL = Math.max(bestL, curL); all.push({ v: -1, label: 'L' }); }
-    else { curW = curL = 0; all.push({ v: 0, label: 'B' }); }
+  const byDay = new Map();
+  for (const j of rows) {
+    const pnl = Number(j.pnl) || 0;
+    if (pnl > 0) { curW++; curL = 0; bestW = Math.max(bestW, curW); }
+    else if (pnl < 0) { curL++; curW = 0; bestL = Math.max(bestL, curL); }
+    const d = new Date(j.exit_time || j.entry_time || j.created_at);
+    if (!Number.isNaN(d.getTime())) {
+      const k = d.toISOString().slice(0, 10);
+      byDay.set(k, (byDay.get(k) || 0) + pnl);
+    }
   }
-  const data = all.slice(-16);
+  const keys = Array.from(byDay.keys()).sort();
+  let dCurW = 0, dCurL = 0, dBestW = 0, dBestL = 0;
+  const dayMap = keys.slice(-14).map((k) => {
+    const v = byDay.get(k);
+    if (v > 0) { dCurW++; dCurL = 0; dBestW = Math.max(dBestW, dCurW); }
+    else if (v < 0) { dCurL++; dCurW = 0; dBestL = Math.max(dBestL, dCurL); }
+    else { dCurW = 0; dCurL = 0; }
+    const dt = new Date(k + 'T00:00:00Z');
+    return { label: dt.toLocaleDateString('en-US', { day: '2-digit', month: 'short', timeZone: 'UTC' }), v };
+  });
   return (
     <div className="db-board-panel">
       <div className="db-board-streak">
@@ -87,12 +99,16 @@ export function WinStreakWidget({ journals, loading }) {
           <span className="db-streak-val is-neg">{bestL}</span>
           <span className="db-streak-l">Worst loss streak</span>
         </div>
+        <div className="db-streak-box">
+          <span className="db-streak-val">{dBestW}/{dBestL}</span>
+          <span className="db-streak-l">Best/Worst day</span>
+        </div>
       </div>
       <div className="db-board-chart db-streak-chart">
-        {data.length ? (
+        {dayMap.length ? (
           <div className="db-streak-map">
-            {data.map((d, i) => (
-              <span key={i} className={`db-streak-cell ${d.v > 0 ? 'w' : d.v < 0 ? 'l' : 'b'}`} title={d.label} />
+            {dayMap.map((d, i) => (
+              <span key={i} className={`db-streak-cell ${d.v > 0 ? 'w' : d.v < 0 ? 'l' : 'b'}`} title={`${d.label}: ${d.v > 0 ? '+' : ''}${d.v}`} />
             ))}
           </div>
         ) : <Empty />}
@@ -104,7 +120,7 @@ export function WinStreakWidget({ journals, loading }) {
 // 3. balance curve (equity area)
 export function BalanceCurveWidget({ journals, loading }) {
   const rows = Array.isArray(journals) ? journals : [];
-  let cum = 0;
+  let cum = 10000;
   const data = [];
   for (const j of rows) {
     cum += Number(j.pnl) || 0;
@@ -126,8 +142,9 @@ export function BalanceCurveWidget({ journals, loading }) {
                   <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid horizontal={false} stroke="#1B2434" />
-              <XAxis dataKey="label" {...AXIS} interval="preserveStartEnd" minTickGap={24} />
+              <CartesianGrid horizontal={false} stroke="#1B2434" vertical={false} />
+              <XAxis dataKey="label" minTickGap={35} tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis orientation="right" tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} width={55} />
               <Tooltip
                 contentStyle={{ background: NAVY, border: '1px solid #243049', borderRadius: 8, color: '#E6E9EF', fontSize: 12 }}
                 formatter={(v) => [Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }), 'Balance']}
@@ -202,8 +219,9 @@ export function ProfitCurveWidget({ journals, loading }) {
                   <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid horizontal={false} stroke="#1B2434" />
-              <XAxis dataKey="label" {...AXIS} interval="preserveStartEnd" minTickGap={24} />
+              <CartesianGrid horizontal={false} stroke="#1B2434" vertical={false} />
+              <XAxis dataKey="label" minTickGap={35} tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis orientation="right" tick={{ fill: '#64748B', fontSize: 10 }} axisLine={false} tickLine={false} width={55} />
               <Tooltip
                 contentStyle={{ background: NAVY, border: '1px solid #243049', borderRadius: 8, color: '#E6E9EF', fontSize: 12 }}
                 formatter={(v) => [Number(v).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }), 'Net profit']}
@@ -241,8 +259,8 @@ export function LongShortWidget({ journals, loading }) {
           <span>Short <b className="is-neg">{swr.toFixed(1)}%</b> <span className="text-muted">({sw}/{st})</span></span>
         </div>
         <div className="db-wl-detail">
-          <span>Total Long <b>{lt}</b></span>
-          <span>Total Short <b>{st}</b></span>
+          <span>Long Trades <b>{lt}</b></span>
+          <span>Short Trades <b>{st}</b></span>
         </div>
       </div>
     </div>

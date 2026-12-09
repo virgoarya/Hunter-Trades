@@ -63,7 +63,7 @@ export default function RecentTradesWidget({ journals, loading, recent }) {
   return (
     <WidgetCard
       title={TABS.find((t) => t.id === tab)?.label || 'Recent Trades'}
-      span={7}
+      span={12}
       minHeight={380}
       loading={loading}
       tooltip="Recent closed trades, open positions, and journal notes."

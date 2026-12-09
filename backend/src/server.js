@@ -30,6 +30,7 @@ const { router: emailsRouter } = require('./routes/emails');
 const pushRouter = require('./routes/push');
 const tradingPlanRouter = require('./routes/tradingPlan');
 const boardsRouter = require('./routes/boards');
+const alertsRouter = require('./routes/alerts');
 
 const integrationsRouter = require('./routes/integrations');
 
@@ -84,6 +85,7 @@ app.use('/api/emails', emailsRouter);
 app.use('/api/push', pushRouter);
 app.use('/api/trading-plans', tradingPlanRouter);
 app.use('/api', boardsRouter);
+app.use('/api/alerts', alertsRouter);
 
 
 // Fallback for SPA routing in production / desktop mode

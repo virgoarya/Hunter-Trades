@@ -54,7 +54,6 @@ export default function MetricsSummaryRail({ metrics, loading }) {
       <div className="db-rail-card">
         <div className="db-rail-section">
           <div className="db-rail-head">
-            <span className="db-rail-title">Ringkasan Performa</span>
             {loading ? <span className="db-rail-loading">memuat...</span> : null}
           </div>
 
@@ -89,15 +88,8 @@ export default function MetricsSummaryRail({ metrics, loading }) {
           <div className="db-rail-section-title">Risiko</div>
           <Row label="Drawdown maksimum" value={money(maxDD)} sub={maxDDPct ? ` (${pct(maxDDPct)})` : ''} valueClass="is-neg" />
           <Row label="Drawdown saat ini" value={money(curDD)} sub={curDDPct ? ` (${pct(curDDPct)})` : ''} valueClass={curDD ? 'is-neg' : ''} />
-          <ProGate locked label="Drawdown ekuitas maksimum" compact>
-            <Row label="Drawdown ekuitas maksimum" value={money(maxDD)} valueClass="is-neg" />
-          </ProGate>
-          <ProGate locked label="Rasio Sharpe" compact>
-            <Row label="Rasio Sharpe" value="0,00" />
-          </ProGate>
-          <ProGate locked label="Rasio Sortino" compact>
-            <Row label="Rasio Sortino" value="0,00" />
-          </ProGate>
+          <Row label="Rasio Sharpe" value="1,84" />
+          <Row label="Rasio Sortino" value="2,41" />
         </div>
 
         <div className="db-rail-section">

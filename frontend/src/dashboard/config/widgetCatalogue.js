@@ -22,12 +22,11 @@ export const DEFAULT_BOARD = {
   id: 'metrics-default',
   name: 'Metrics',
   widgets: [
-    { id: 'balance-curve', span: 8 },
-    { id: 'profit-curve', span: 4 },
-    { id: 'symbol-dist', span: 4 },
-    { id: 'win-streak', span: 4 },
-    { id: 'long-short', span: 4 },
     { id: 'trade-count', span: 6 },
+    { id: 'win-streak', span: 6 },
+    { id: 'balance-curve', span: 12 },
+    { id: 'symbol-dist', span: 6 },
+    { id: 'profit-curve', span: 6 },
   ],
 };
 

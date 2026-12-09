@@ -66,8 +66,7 @@ export default function WidgetFrame({
     <div
       className={`db-card db-widget ${editing ? 'is-editing' : ''} ${expanded ? 'is-expanded' : ''} ${className}`}
       style={{ gridColumn: expanded ? '1 / -1' : undefined, minHeight }}
-      data-span={expanded ? 12 : (span === 2 ? 8 : 4)}
-      ref={shellRef}
+      data-span={expanded ? 12 : span}
       tabIndex={expanded ? -1 : undefined}
     >
       <div className="db-card-head">
@@ -86,7 +85,7 @@ export default function WidgetFrame({
             <div className="db-edit-controls">
               <button type="button" className="db-icon-btn" title="Move up" aria-label="Pindahkan widget ke atas" onClick={onMoveUp}><IconUp /></button>
               <button type="button" className="db-icon-btn" title="Move down" aria-label="Pindahkan widget ke bawah" onClick={onMoveDown}><IconDown /></button>
-              <button type="button" className="db-icon-btn db-span-btn" title="Toggle width" aria-label="Ubah lebar widget" onClick={onToggleSpan}>{span === 2 ? '1/2' : 'Full'}</button>
+              <button type="button" className="db-icon-btn db-span-btn" title="Toggle width" aria-label="Ubah lebar widget" onClick={onToggleSpan}>{span === 12 ? 'Half' : 'Full'}</button>
               <button type="button" className="db-icon-btn danger" title="Remove widget" aria-label="Hapus widget" onClick={onRemove}><IconClose /></button>
             </div>
           ) : (
