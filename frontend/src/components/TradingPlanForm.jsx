@@ -1,134 +1,349 @@
-import { useState, useEffect } from 'react';
-import { api } from '@/utils/api';
+import React, { useState } from 'react';
 
-const DEFAULT_RULES = [
-  { id: 'trend', label: 'Trend direction identified', required: true },
-  { id: 'level', label: 'Key level confirmed', required: true },
-  { id: 'entry', label: 'Entry trigger met', required: true },
-  { id: 'rr', label: 'Risk/Reward ratio >= 1:2', required: true },
-  { id: 'news', label: 'Not trading during major news', required: false },
-];
+const TradingPlanForm = ({ onSubmit, initialData = {} }) => {
+  const [formData, setFormData] = useState({
+    name: initialData.name || '',
+    description: initialData.description || '',
+    riskPerTrade: initialData.riskPerTrade || 1,
+    maxDailyLoss: initialData.maxDailyLoss || 2,
+    maxConcurrentTrades: initialData.maxConcurrentTrades || 3,
+    instruments: initialData.instruments || [],
+    rules: initialData.rules || []
+  });
 
-// Custom checkbox styling akan diterapkan via CSS
+  const [activeInstrument, setActiveInstrument] = useState('EURUSD');
+  const [ruleType, setRuleType] = useState('entry');
+  const [ruleValue, setRuleValue] = useState('');
 
-export default function TradingPlanForm({ onValidated, userTier, userLoading }) {
-  const [rules, setRules] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const instrumentOptions = ['EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'BTCUSD', 'NAS100'];
 
-  // Check if user has access (Pro tier 1 or Essential tier 2)
-  const hasAccess = userTier >= 1;
-
-  useEffect(() => {
-    if (userLoading) return;
-
-    if (!hasAccess) {
-      setLoading(false);
-      return;
-    }
-
-    loadRules();
-  }, [hasAccess, userLoading]);
-
-  const loadRules = async () => {
-    try {
-      const res = await api.get('/trading-plans/rules');
-      if (res?.rules) {
-        setRules(res.rules.map(r => ({ ...r, checked: false })));
-      } else {
-        setRules(DEFAULT_RULES.map(r => ({ ...r, checked: false })));
-      }
-    } catch (err) {
-      setError(err.message);
-      // Fallback to default
-      setRules(DEFAULT_RULES.map(r => ({ ...r, checked: false })));
-    } finally {
-      setLoading(false);
+  const handleInstrumentAdd = () => {
+    if (!formData.instruments.includes(activeInstrument)) {
+      setFormData(prev => ({
+        ...prev,
+        instruments: [...prev.instruments, activeInstrument]
+      }));
     }
   };
 
-  const toggleRule = (id) => {
-    setRules(prev => prev.map(r => r.id === id ? { ...r, checked: !r.checked } : r));
+  const handleInstrumentRemove = (instrument) => {
+    setFormData(prev => ({
+      ...prev,
+      instruments: prev.instruments.filter(i => i !== instrument)
+    }));
   };
 
-  const validate = async () => {
-    const requiredRules = rules.filter(r => r.required);
-    const allChecked = requiredRules.every(r => r.checked);
-
-    if (!allChecked) {
-      return { valid: false, message: 'Please complete all required checklist items' };
-    }
-
-    try {
-      const res = await api.post('/trading-plans/validate', { rules });
-      if (res?.valid) {
-        onValidated?.(rules);
-        return { valid: true };
-      }
-      return { valid: false, message: 'Validation failed' };
-    } catch (err) {
-      return { valid: false, message: err.message };
+  const handleRuleAdd = () => {
+    if (ruleValue.trim()) {
+      setFormData(prev => ({
+        ...prev,
+        rules: [...prev.rules, { type: ruleType, value: ruleValue.trim() }]
+      }));
+      setRuleValue('');
     }
   };
 
-  const allRequiredChecked = rules.filter(r => r.required).every(r => r.checked);
-  const progress = rules.length > 0 ? (rules.filter(r => r.checked).length / rules.length * 100).toFixed(0) : 0;
+  const handleRuleRemove = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      rules: prev.rules.filter((_, i) => i !== index)
+    }));
+  };
 
-  if (!hasAccess) {
-    return (
-      <div className="trading-plan-locked">
-        <div className="lock-icon">🔒</div>
-        <h4>Trading Plan Checklist</h4>
-        <p>Available for <strong>Pro</strong> and <strong>Essential</strong> tiers only</p>
-        <a href="/subscription" className="btn btn-primary btn-sm">Upgrade Tier</a>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return <div className="trading-plan-loading">Loading checklist...</div>;
-  }
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
 
   return (
-    <div className="trading-plan-form">
-      <div className="plan-header">
-        <h4>📋 Trading Plan Checklist</h4>
-        <div className="plan-progress">
-          <span>{progress}% complete</span>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: `${progress}%` }}></div>
-          </div>
+    <form onSubmit={handleSubmit} style={styles.form}>
+      <div style={styles.section}>
+        <h3>Trading Plan Settings</h3>
+
+        <div style={styles.field}>
+          <label>Name</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={e => setFormData({ ...formData, name: e.target.value })}
+            placeholder="My Trading Plan"
+            style={styles.input}
+          />
+        </div>
+
+        <div style={styles.field}>
+          <label>Description</label>
+          <textarea
+            value={formData.description}
+            onChange={e => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Strategy description..."
+            style={styles.textarea}
+            rows={3}
+          />
+        </div>
+
+        <div style={styles.field}>
+          <label>Risk Per Trade: {formData.riskPerTrade}%</label>
+          <input
+            type="range"
+            min="0.5"
+            max="5"
+            step="0.5"
+            value={formData.riskPerTrade}
+            onChange={e => setFormData({ ...formData, riskPerTrade: parseFloat(e.target.value) })}
+            style={styles.range}
+          />
+        </div>
+
+        <div style={styles.field}>
+          <label>Max Daily Loss: {formData.maxDailyLoss}%</label>
+          <input
+            type="range"
+            min="1"
+            max="10"
+            step="0.5"
+            value={formData.maxDailyLoss}
+            onChange={e => setFormData({ ...formData, maxDailyLoss: parseFloat(e.target.value) })}
+            style={styles.range}
+          />
+        </div>
+
+        <div style={styles.field}>
+          <label>Max Concurrent Trades: {formData.maxConcurrentTrades}</label>
+          <input
+            type="range"
+            min="1"
+            max="10"
+            value={formData.maxConcurrentTrades}
+            onChange={e => setFormData({ ...formData, maxConcurrentTrades: parseInt(e.target.value) })}
+            style={styles.range}
+          />
         </div>
       </div>
 
-      <ul className="checklist">
-        {rules.map(rule => (
-          <li key={rule.id} className={`checklist-item ${rule.checked ? 'checked' : ''} ${rule.required ? 'required' : ''}`}>
-            <label className="checklist-label">
-              <input
-                type="checkbox"
-                checked={rule.checked}
-                onChange={() => toggleRule(rule.id)}
-                disabled={loading}
-              />
-              <span className="checklist-text">
-                {rule.label}
-                {rule.required && <span className="required-badge">Required</span>}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <div style={styles.section}>
+        <h3>Instruments</h3>
+        <div style={styles.instrumentControls}>
+          <select
+            value={activeInstrument}
+            onChange={e => setActiveInstrument(e.target.value)}
+            style={styles.select}
+          >
+            {instrumentOptions.map(inst => (
+              <option key={inst} value={inst}>{inst}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleInstrumentAdd}
+            style={styles.addButton}
+          >
+            Add
+          </button>
+        </div>
 
-      <button type="button"
-        className={`btn btn-primary btn-block ${allRequiredChecked ? '' : 'btn-disabled'}`}
-        onClick={validate}
-        disabled={!allRequiredChecked || loading}
-      >
-        {allRequiredChecked ? 'Validate & Continue' : 'Complete all required items'}
-      </button>
+        <div style={styles.instrumentList}>
+          {formData.instruments.map(inst => (
+            <span key={inst} style={styles.instrumentTag}>
+              {inst}
+              <button
+                type="button"
+                onClick={() => handleInstrumentRemove(inst)}
+                style={styles.removeTag}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
 
-      {error && <div className="error-message">{error}</div>}
-    </div>
+      <div style={styles.section}>
+        <h3>Rules</h3>
+        <div style={styles.ruleControls}>
+          <select
+            value={ruleType}
+            onChange={e => setRuleType(e.target.value)}
+            style={styles.select}
+          >
+            <option value="entry">Entry Rules</option>
+            <option value="exit">Exit Rules</option>
+            <option value="risk">Risk Rules</option>
+          </select>
+          <input
+            type="text"
+            value={ruleValue}
+            onChange={e => setRuleValue(e.target.value)}
+            placeholder="e.g. 1:2 risk-reward"
+            style={styles.ruleInput}
+          />
+          <button
+            type="button"
+            onClick={handleRuleAdd}
+            style={styles.addButton}
+          >
+            Add Rule
+          </button>
+        </div>
+
+        <div style={styles.rulesList}>
+          {formData.rules.map((rule, index) => (
+            <div key={index} style={styles.ruleItem}>
+              <span style={styles.ruleLabel}>{rule.type}:</span>
+              <span>{rule.value}</span>
+              <button
+                type="button"
+                onClick={() => handleRuleRemove(index)}
+                style={styles.removeRule}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button type="submit" style={styles.submitButton}>Save Trading Plan</button>
+    </form>
   );
-}
+};
+
+const styles = {
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    padding: '16px'
+  },
+  section: {
+    background: 'var(--color-surface-2)',
+    borderRadius: '12px',
+    padding: '16px',
+    border: '1px solid var(--color-border)'
+  },
+  field: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    marginBottom: '12px'
+  },
+  instrumentControls: {
+    display: 'flex',
+    gap: '8px',
+    alignItems: 'center',
+    marginBottom: '8px'
+  },
+  instrumentList: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px'
+  },
+  instrumentTag: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    background: 'var(--color-accent-soft)',
+    padding: '6px 12px',
+    borderRadius: '999px',
+    fontSize: '12px',
+    color: 'var(--color-accent-strong)'
+  },
+  removeTag: {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    fontSize: '14px',
+    color: 'var(--color-text-dim)'
+  },
+  ruleControls: {
+    display: 'flex',
+    gap: '8px',
+    alignItems: 'center',
+    marginBottom: '8px'
+  },
+  rulesList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px'
+  },
+  ruleItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    background: 'var(--color-surface-3)',
+    padding: '8px 12px',
+    borderRadius: '8px',
+    fontSize: '12px'
+  },
+  ruleLabel: {
+    fontWeight: 600,
+    color: 'var(--color-text-muted)'
+  },
+  removeRule: {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    marginLeft: 'auto',
+    fontSize: '14px',
+    color: 'var(--color-text-dim)'
+  },
+  input: {
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-surface-3)',
+    color: 'var(--color-text)',
+    fontSize: '12px'
+  },
+  textarea: {
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-surface-3)',
+    color: 'var(--color-text)',
+    fontSize: '12px',
+    resize: 'vertical'
+  },
+  range: {
+    width: '100%'
+  },
+  select: {
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-surface-3)',
+    color: 'var(--color-text)',
+    fontSize: '12px'
+  },
+  ruleInput: {
+    flex: 1,
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-surface-3)',
+    color: 'var(--color-text)',
+    fontSize: '12px'
+  },
+  addButton: {
+    padding: '8px 16px',
+    borderRadius: '8px',
+    border: '1px solid var(--color-border)',
+    background: 'var(--color-accent-soft)',
+    color: 'var(--color-accent-strong)',
+    cursor: 'pointer',
+    fontSize: '12px',
+    fontWeight: 600
+  },
+  submitButton: {
+    padding: '12px 24px',
+    borderRadius: '8px',
+    border: 'none',
+    background: 'var(--color-violet)',
+    color: 'white',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 600
+  }
+};
+
+export default TradingPlanForm;

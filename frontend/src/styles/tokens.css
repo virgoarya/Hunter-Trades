@@ -1,0 +1,137 @@
+:root {
+  /* Color palette - AppShell components */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-background: #080b12;
+  --color-surface: #1a2234;
+  --color-text: #ffffff;
+  --color-text-primary: #ffffff;
+  --color-text-muted: #8ca1b8;
+  --color-border: #1e293b;
+
+  /* Color aliases for styles.css compatibility */
+  --color-bg: var(--color-background);
+  --color-surface-2: #131824;
+  --color-surface-3: #181f2e;
+  --color-surface-hover: #1a2134;
+  --color-border-light: #2a3347;
+  --color-success-bg: rgba(52, 211, 153, 0.12);
+  --color-danger-bg: rgba(248, 113, 113, 0.12);
+  --color-warning-bg: rgba(251, 191, 36, 0.12);
+  --color-gold: #fbbf24;
+  --color-gold-bg: rgba(251, 191, 36, 0.12);
+  --color-silver: #9ca3af;
+  --color-bronze: #d97706;
+  --color-diamond: #818cf8;
+  --color-crown: #f472b6;
+
+  /* Spacing scale */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+
+  /* Typography scale */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Fira Code', monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-size-4xl: 2.5rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Border radius */
+  --border-radius-sm: 4px;
+  --border-radius-md: 6px;
+  --border-radius-lg: 8px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+
+  /* Transitions */
+  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 150ms ease;
+
+  /* Layout */
+  --header-height: 56px;
+  --sidebar-width: 64px;
+
+  /* Primary color palette for Tailwind-style usage */
+  --color-primary-soft: rgba(59, 130, 246, 0.12);
+  --color-primary-glow: rgba(59, 130, 246, 0.25);
+  /* Added Dashboard Tokens */
+  --color-surface-deep: #0E131D;
+  --color-surface-deep-2: #0F141D;
+  --color-surface-deep-a: #121822;
+  --color-track: #1A2230;
+  --color-track-strong: #232C3D;
+  --color-hover: #1D2534;
+  --color-tab-active: #233049;
+  --color-line-strong: #2A3448;
+  --color-line-hover: #3A465E;
+  --color-divide: #1E293B;
+  --color-shadow: rgba(0, 0, 0, 0.45);
+  --color-overlay: rgba(5, 8, 13, 0.62);
+  --color-text-strong: #DDE3EE;
+  --color-text-body: #C7CEDB;
+  --color-text-dim: #B9C2D0;
+  --color-text-faint: #5F6B80;
+  --color-pos-strong: #6FE7B4;
+  --color-neg-strong: #F68B8B;
+  --color-accent-strong: #8AB6FF;
+  --color-pos-soft: rgba(16, 185, 129, 0.15);
+  --color-pos-glow: rgba(16, 185, 129, 0.25);
+  --color-neg-soft: rgba(239, 68, 68, 0.15);
+  --color-neutral-soft: rgba(156, 163, 175, 0.15);
+  --color-accent-soft: rgba(59, 130, 246, 0.15);
+  --color-accent-soft-2: rgba(59, 130, 246, 0.08);
+  --color-accent-soft-hover: rgba(59, 130, 246, 0.2);
+  --color-accent-soft-line: rgba(59, 130, 246, 0.3);
+  --color-accent-soft-line-strong: rgba(59, 130, 246, 0.5);
+  --color-violet: #8b5cf6;
+  --color-chart-axis: #4B5563;
+  --color-chart-grid: #374151;
+  --color-chart-tooltip-line: #9CA3AF;
+  --color-chart-tooltip-bg: rgba(17, 24, 39, 0.9);
+
+}

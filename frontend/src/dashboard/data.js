@@ -62,6 +62,30 @@ export const DEMO_CALENDAR = {
     '2026-12-30': { pnl: 180, trades: 2 },
   },
 };
+export const DEMO_JOURNALS = (() => {
+  const rows = [];
+  const base = new Date(2026, 8, 1); // Sept 2026
+  const symbols = ['XAUUSD', 'NAS100', 'EURUSD', 'BTCUSD', 'GBPUSD', 'US100'];
+  const positions = ['LONG', 'SHORT'];
+  // deterministic-ish spread
+  for (let i = 0; i < 140; i++) {
+    const dayOffset = Math.floor((i * 2) % 100);
+    const entry = new Date(base);
+    entry.setDate(base.getDate() + dayOffset);
+    entry.setHours(8 + (i % 10), (i * 7) % 60, 0, 0);
+    const win = i % 5 !== 0 && i % 7 !== 0; // ~69% win
+    const pnl = win ? 40 + (i % 17) * 12 : -(25 + (i % 11) * 9);
+    rows.push({
+      id: `demo-${i}`,
+      symbol: symbols[i % symbols.length],
+      position: positions[i % 2],
+      pnl,
+      entry_time: entry.toISOString(),
+      exit_time: new Date(entry.getTime() + (45 + (i % 90)) * 60000).toISOString(),
+    });
+  }
+  return rows.sort((a, b) => new Date(a.entry_time) - new Date(b.entry_time));
+})();
 
 export const DEMO_RECENT_TRADES = [
   { id: 'd1', symbol: 'XAUUSD', position: 'LONG', close: '2026-12-30', pnl: 412.5, status: 'WIN' },

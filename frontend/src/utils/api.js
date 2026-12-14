@@ -1,12 +1,13 @@
 // utils/api.js - Centralized HTTP client with token management
 const API_BASE = '/api';
 
+let authToken = localStorage.getItem('ht_token');
+
 async function parseErrorResponse(response) {
   const data = await response.json().catch(() => ({}));
 
   if (response.status === 401 || response.status === 403) {
-    localStorage.removeItem('ht_token');
-    window.location.href = '/login';
+    // Auth failures handled by caller
   }
 
   const error = new Error(data.error || 'Request failed');
@@ -20,7 +21,8 @@ async function request(endpoint, body, options = {}) {
   const {
     headers: customHeaders,
     params,
-    query
+    query,
+    signal
   } = options;
 
   const isFormData = body instanceof FormData;
@@ -30,10 +32,9 @@ async function request(endpoint, body, options = {}) {
     ...customHeaders
   };
 
-  // Attach token to requests when available in localStorage
-  const token = localStorage.getItem('ht_token');
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+  // Attach token to requests when available
+  if (authToken) {
+    headers['Authorization'] = `Bearer ${authToken}`;
   }
 
   const queryString = params || query
@@ -45,7 +46,8 @@ async function request(endpoint, body, options = {}) {
   const response = await fetch(`${API_BASE}${endpoint}${queryString}`, {
     method: options.method || 'GET',
     headers,
-    ...options
+    ...options,
+    signal  // Support AbortController for timeout
   });
 
   // Handle non-JSON responses (redirect HTML from auth)
@@ -53,8 +55,10 @@ async function request(endpoint, body, options = {}) {
   if (contentType.toLowerCase().includes('text/html')) {
     const text = await response.text();
     if (text.includes('This operation requires authentication')) {
-      localStorage.removeItem('ht_token');
-      window.location.href = '/login';
+      // Emit auth error - caller handles logout
+      const err = new Error('Authentication required');
+      err.status = 401;
+      throw err;
     }
     return null;
   }
@@ -68,6 +72,14 @@ async function request(endpoint, body, options = {}) {
 
 /* PONEYTAIL: unified request handler. Upgrade path: token refresh / abort controller. */
 export const api = {
+  setToken: (token) => {
+    authToken = token;
+  },
+  logout: () => {
+    localStorage.removeItem('ht_token');
+    authToken = null;
+    window.location.href = '/';
+  },
   get: (endpoint, params, options = {}) =>
     request(endpoint, null, { ...options, params }),
   post: (endpoint, body, options = {}) =>
@@ -83,29 +95,48 @@ export const api = {
     const formData = new FormData();
     formData.append('file', file);
     return request(endpoint, formData, { ...options, method: 'POST' });
+  },
+
+  // Charts API
+  fetchChartData: async (symbol, timeframe = '1D', limit = 100) => {
+    return request(`/charts/${symbol}?timeframe=${timeframe}&limit=${limit}`);
+  },
+
+  // Strategies API
+  fetchStrategies: async () => {
+    return request('/strategies');
+  },
+  createStrategy: async (strategy) => {
+    return request('/strategies', strategy, { method: 'POST' });
+  },
+  updateStrategy: async (id, strategy) => {
+    return request(`/strategies/${id}`, strategy, { method: 'PUT' });
+  },
+  deleteStrategy: async (id) => {
+    return request(`/strategies/${id}`, null, { method: 'DELETE' });
+  },
+
+  // Backtests API
+  runBacktest: async (config) => {
+    return request('/backtests', config, { method: 'POST' });
+  },
+  fetchBacktests: async () => {
+    return request('/backtests');
+  },
+  fetchBacktest: async (id) => {
+    return request(`/backtests/${id}`);
+  },
+
+  // AI Review API
+  generateAiReview: async (journalId) => {
+    return request(`/ai/review/${journalId}`, null, { method: 'POST' });
+  },
+
+  // Alerts API
+  fetchAlertRules: async () => {
+    return request('/alerts/rules');
+  },
+  createAlertRule: async (rule) => {
+    return request('/alerts/rules', rule, { method: 'POST' });
   }
-};
-
-// Custom fetch wrapper for file uploads to screenshots
-export const uploadFile = async (endpoint, file, onProgress) => {
-  const formData = new FormData();
-  formData.append('file', file);
-
-  const headers = {};
-  const token = localStorage.getItem('ht_token');
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    method: 'POST',
-    headers,
-    body: formData
-  });
-
-  if (!response.ok) {
-    throw await parseErrorResponse(response);
-  }
-
-  return response.json();
 };

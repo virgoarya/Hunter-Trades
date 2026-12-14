@@ -1,0 +1,148 @@
+.ws-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 0;
+  background: var(--ws-bg, #07080d);
+  border-right: 1px solid var(--ws-border, #1f2737);
+  z-index: 40;
+  overflow-y: auto;
+}
+
+
+.ws-rail-top,
+.ws-rail-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px;
+  width: 100%;
+}
+
+.ws-rail-bottom { padding-top: 16px; }
+
+.ws-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  color: var(--ws-muted, #8a92a6);
+  font-size: 11px;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  text-align: center;
+}
+
+.ws-rail-item:hover {
+  background: var(--ws-hover, #181f2e);
+  color: var(--ws-text, #f3f4f6);
+}
+
+.ws-rail-item.active {
+  background: var(--ws-hover, #181f2e);
+  color: var(--ws-text, #f3f4f6);
+  box-shadow: inset 0 0 0 1px var(--ws-border-soft, #2a3347);
+}
+
+.ws-rail-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+.ws-rail-label {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.ws-rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ws-submenu-toggle {
+  background: none;
+  border: none;
+  color: var(--ws-muted, #8a92a6);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ws-submenu-toggle:hover {
+  color: var(--ws-text, #f3f4f6);
+}
+
+.ws-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--color-surface-3, #181f2e);
+  border: 1px solid var(--color-border-light, #2a3347);
+  margin-top: 4px;
+  width: 100%;
+}
+
+.ws-submenu-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border-light, #2a3347);
+}
+
+.ws-submenu-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted, #8ca1b8);
+}
+
+.ws-submenu-add {
+  background: none;
+  border: none;
+  color: var(--color-primary, #3b82f6);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.ws-submenu-add:hover {
+  background: var(--color-primary-soft, rgba(59, 130, 246, 0.12));
+}
+
+.ws-submenu-item {
+  background: none;
+  border: none;
+  color: var(--ws-muted, #8a92a6);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 8px;
+  border-radius: 4px;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ws-submenu-item:hover {
+  background: var(--color-surface-hover, #1a2134);
+  color: var(--ws-text, #f3f4f6);
+}
+
+.ws-submenu-item.active {
+  background: var(--color-primary-soft, rgba(59, 130, 246, 0.12));
+  color: var(--color-primary, #3b82f6);
+}

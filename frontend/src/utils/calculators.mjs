@@ -24,9 +24,12 @@ export function pipValue({ pipSize, lots, contractSize = 100000 }) {
 export function riskOfRuin({ winRate, winLossRatio, trades, riskPerTrade }) {
   // Approximasi: probabilitas kehilangan modal besar dalam sekuens trading
   // dengan strategi flat-risk (Brownian bridge-ish). Bukan akurat eksak.
+  // Guard: return 0 if winRate * winLossRatio >= 1 (mathematical edge >= 100%)
   if (!Number.isFinite(winRate) || !(winRate > 0) || winRate >= 1) return { prob: 0 };
   const r = winLossRatio;
   const p = winRate * r; // "edge" sederhana: win*RR
+  // Guard: prevent invalid probability when edge >= 1
+  if (p >= 1) return { prob: 0, p };
   // Rumus hazard: P(kalangan) = (1 - p)^n  (pendekatan konservatif)
   const prob = Math.pow(1 - p, trades);
   return { prob, p };

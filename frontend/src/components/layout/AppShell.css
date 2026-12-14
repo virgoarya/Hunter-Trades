@@ -1,0 +1,136 @@
+/* AppShell Component Styles */
+:root {
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-text: #1e293b;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --border-radius-sm: 4px;
+  --border-radius-md: 6px;
+  --border-radius-lg: 8px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+  --transition: 150ms ease;
+  --header-height: 56px;
+  --sidebar-width: 64px;
+
+  /* Dashboard variables for theme consistency */
+  --bg-2: var(--color-surface);
+  --line: var(--color-border);
+  --muted: var(--color-text-muted);
+  --fg: var(--color-text);
+  --accent: var(--color-primary);
+  --pos: #10b981;
+  --neg: #ef4444;
+}
+
+/* Dark mode variables */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #0f172a;
+    --color-surface: #111827;
+    --color-text: #f8fafc;
+    --color-text-muted: #cbd5e1;
+    --color-border: #1e293b;
+    --bg-2: var(--color-surface);
+    --line: var(--color-border);
+    --muted: var(--color-text-muted);
+    --fg: var(--color-text);
+    --accent: var(--color-primary);
+    --pos: #10b981;
+    --neg: #ef4444;
+  }
+}
+
+.tw-topnav {
+  --tw-bg: var(--color-background);
+  --tw-border: 1px solid var(--color-border);
+  --tw-gradient-start: var(--color-primary);
+  --tw-gradient-end: var(--color-success);
+  background: var(--tw-bg);
+  border-bottom: var(--tw-border);
+}
+
+.tw-idebar {
+  width: 64px;
+  background: var(--color-background);
+  border-right: 1px solid var(--color-border);
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.tw-sidebar-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+.tw-sidebar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border-radius: 8px;
+  width: 52px;
+  transition: background-color var(--transition), color var(--transition);
+}
+.tw-sidebar-item svg {
+  display: block;
+}
+.tw-sidebar-item:hover, .tw-sidebar-item.active {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--color-primary);
+}
+
+.tw-module-btn {
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.tw-search-btn {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition: background-color var(--transition), border-color var(--transition);
+}
+.tw-search-btn:hover {
+  background: var(--color-background);
+}
+
+.tw-notify-badge {
+  animation: pulse 1.5s ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.tw-action-btn {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+.tw-action-btn:hover {
+  background: var(--color-primary-hover);
+}
